@@ -161,13 +161,23 @@ dotnet run --project Sources/Yohuke.DanmuNeo/Yohuke.DanmuNeo.csproj
 dotnet publish Sources/Yohuke.DanmuNeo/Yohuke.DanmuNeo.csproj -c Release
 ```
 
-按当前操作系统生成发布包：Windows 仅生成 Windows x64 发布目录与 NSIS 安装器，macOS 仅生成 macOS ARM64 App 和 DMG。
+使用 .NET 10 SDK 和 PowerShell 7.2 或更高版本。在 macOS 上安装 NSIS 编译器后，运行默认发布命令即可同时生成 Windows x64 安装器和 macOS ARM64 App 与 DMG。
 
-```powershell
-pwsh -NoProfile -File ./release.ps1 -Clean
+```sh
+brew install makensis
+pwsh -NoProfile -File ./release.ps1
 ```
 
-脚本需在 Windows 或 macOS 上运行，只检查并调用当前平台所需的资源与打包工具；Windows 不会执行 macOS 图标转换、App 签名或 DMG 打包。Windows 还需要 NSIS 3.11 或更高版本：脚本依次查找 `-NsisPath` 指定的编译器、PATH 中的 `makensis` 和 Program Files 下的 NSIS。可通过 `-NsisPath "C:\Program Files (x86)\NSIS\makensis.exe"` 指定路径。工具与版本检查在清理输出目录和还原依赖之前完成。
+在 Windows 上，默认发布命令只生成 Windows x64 发布目录与安装器。Windows 安装器需要 NSIS 3.11 或更高版本。脚本依次查找 `-NsisPath` 指定的编译器、`PATH` 中的 `makensis` 和 Windows 上 Program Files 下的标准安装目录。
+
+可以通过 `-RuntimeIdentifier` 单独发布。两个目标只检查各自需要的资源与工具，`osx-arm64` 须在 macOS 上发布。
+
+```powershell
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier win-x64
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier osx-arm64
+```
+
+所选目标的工具与版本检查在清理输出目录和还原依赖之前完成。`-Clean` 清空整个输出目录。使用 `-SkipRestore` 时，需提前还原所有所选目标的依赖。
 
 Windows 安装器和 macOS DMG 的默认输出路径为：
 
@@ -195,7 +205,7 @@ Start-Process -FilePath ./Yohuke-Danmu-Neo-0.0.2-win-x64-setup.exe -Wait `
 DMG 默认使用 ad-hoc 签名，内含应用、`Applications` 快捷方式和中文首次打开说明。如需使用 Developer ID 证书签名，可执行：
 
 ```powershell
-pwsh -NoProfile -File ./release.ps1 -Clean -MacCodeSignIdentity "Developer ID Application: Example Company (TEAMID)"
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier osx-arm64 -MacCodeSignIdentity "Developer ID Application: Example Company (TEAMID)"
 ```
 
 脚本不会自动提交 Apple 公证。未公证版本在其他 Mac 上首次打开时，请按 DMG 内的《首次打开说明》处理。
