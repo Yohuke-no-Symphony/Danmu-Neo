@@ -104,7 +104,7 @@
                        ItemSpacing="12"
                        LineSpacing="8">
                 <Grid x:Name="LyricSendActions"
-                      ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                      ColumnDefinitions="Auto,Auto,Auto,Auto"
                       ColumnSpacing="4">
                     <Button x:Name="LyricAutoSendButton"
                             ToolTip.Tip="{Binding LyricAutoSendingToggleToolTip}"
@@ -118,34 +118,17 @@
                                         IsVisible="{Binding IsLyricAutoSending}" />
                         </Grid>
                     </Button>
-                    <Button x:Name="LyricStopButton"
-                            Grid.Column="1"
-                            ToolTip.Tip="{Loc Key=UI.LyricsPanelView.StopAndReset}"
-                            AutomationProperties.Name="{Loc Key=UI.LyricsPanelView.StopAndReset}"
-                            Classes="iconButton"
-                            Command="{Binding StopAutoLyricCommand}">
-                        <LucideIcon Kind="Square" />
-                    </Button>
                     <Button x:Name="NextLyricButton"
-                            Grid.Column="2"
-                            ToolTip.Tip="{Loc Key=UI.LyricsPanelView.SendNextHint}"
-                            AutomationProperties.Name="{Loc Key=UI.LyricsPanelView.SendNext}"
-                            Classes="iconButton"
-                            Click="NextLyricButton_OnClick"
-                            Command="{Binding SeekNextLyricCommand}">
-                        <LucideIcon Kind="SkipForward" />
-                    </Button>
-                    <Button x:Name="NextLyricAndPlayButton"
-                            Grid.Column="3"
+                            Grid.Column="1"
                             ToolTip.Tip="{Loc Key=UI.LyricsPanelView.SendNextAndPlay}"
                             AutomationProperties.Name="{Loc Key=UI.LyricsPanelView.SendNextAndPlay}"
                             Classes="iconButton"
                             Click="NextLyricButton_OnClick"
                             Command="{Binding SeekNextAndPlayLyricCommand}">
-                        <LucideIcon Kind="ListVideo" />
+                        <LucideIcon Kind="SkipForward" />
                     </Button>
                     <Button x:Name="LyricRewindButton"
-                            Grid.Column="4"
+                            Grid.Column="2"
                             ToolTip.Tip="{Loc Key=UI.LyricsPanelView.SeekBackward}"
                             AutomationProperties.Name="{Loc Key=UI.LyricsPanelView.SeekBackward}"
                             Classes="iconButton"
@@ -153,7 +136,7 @@
                         <LucideIcon Kind="Rewind" />
                     </Button>
                     <Button x:Name="LyricFastForwardButton"
-                            Grid.Column="5"
+                            Grid.Column="3"
                             ToolTip.Tip="{Loc Key=UI.LyricsPanelView.SeekForward}"
                             AutomationProperties.Name="{Loc Key=UI.LyricsPanelView.SeekForward}"
                             Classes="iconButton"

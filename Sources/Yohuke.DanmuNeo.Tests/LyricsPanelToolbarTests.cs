@@ -39,7 +39,7 @@ public class LyricsPanelToolbarTests
     }
 
     /// <summary>
-    /// 长标题不会挤出操作按钮，各组换行后仍完整可点击且不遮挡歌词。
+    /// 播放与微调按钮保持同行，窄面板中的倍速控件可换行。
     /// </summary>
     [AvaloniaTheory]
     [MemberData(nameof(LayoutCases))]
@@ -77,17 +77,22 @@ public class LyricsPanelToolbarTests
             Assert.Same(toolbar, rateControls.Parent);
             Assert.True(separator.Bounds.Width < separator.Bounds.Height);
 
-            if (width >= 480)
+            if (width == 300)
+            {
+                Assert.True(rateControls.Bounds.Top >= actions.Bounds.Bottom);
+            }
+            else
             {
                 Assert.Equal(actions.Bounds.Top, rateControls.Bounds.Top, 3);
                 Assert.True(rateControls.Bounds.Left > actions.Bounds.Right);
             }
-            else
-            {
-                Assert.True(rateControls.Bounds.Top >= actions.Bounds.Bottom);
-            }
 
             var actionButtons = actions.Children.OfType<Button>().ToArray();
+            Assert.Collection(actionButtons,
+                button => Assert.Equal("LyricAutoSendButton", button.Name),
+                button => Assert.Equal("NextLyricButton", button.Name),
+                button => Assert.Equal("LyricRewindButton", button.Name),
+                button => Assert.Equal("LyricFastForwardButton", button.Name));
 
             foreach (var button in actionButtons)
             {
@@ -127,8 +132,6 @@ public class LyricsPanelToolbarTests
                 }
             }
 
-            Click(window, view.FindControl<Button>("NextLyricButton")!);
-            Assert.Equal(["【♪第二句】"], context.SendService.SentMessages);
             context.Room.LyricTitle = "暖暖";
             SavePreview(window, $"toolbar-{width}-{(dark ? "dark" : "light")}-{scale}");
         }
@@ -139,10 +142,10 @@ public class LyricsPanelToolbarTests
     }
 
     /// <summary>
-    /// 重排后微调、倍速、自动发送、暂停、停止及更多菜单清空仍保持原语义。
+    /// 验证半秒微调、倍速、从当前位置播放、暂停及更多菜单清空。
     /// </summary>
     [AvaloniaFact]
-    public async Task ToolbarPreservesPlaybackControlsAndClearsThroughMoreMenu()
+    public async Task ToolbarTogglesPlaybackAtCurrentPositionAndClearsThroughMoreMenu()
     {
         using var context = new LyricNavigationViewTestContext();
         using var view = new LyricsPanelView(new(context.ViewModel, context.Room));
@@ -155,10 +158,11 @@ public class LyricsPanelToolbarTests
             window.Show();
             PumpLayout(window);
             context.Room.SeekLyricLineStart(context.Room.Lyrics[1]);
+            context.Room.AdjustLyricPlaybackPosition(2);
             Click(window, view.FindControl<Button>("LyricRewindButton")!);
-            Assert.Equal(9.5, context.Room.LyricPlaybackPositionSeconds, 3);
+            Assert.Equal(11.5, context.Room.LyricPlaybackPositionSeconds, 3);
             Click(window, view.FindControl<Button>("LyricFastForwardButton")!);
-            Assert.Equal(10, context.Room.LyricPlaybackPositionSeconds, 3);
+            Assert.Equal(12, context.Room.LyricPlaybackPositionSeconds, 3);
             Click(window, view.FindControl<Button>("LyricRateIncreaseButton")!);
             Assert.Equal(1.1, context.Room.LyricPlaybackRate, 3);
             Click(window, view.FindControl<Button>("LyricRateDecreaseButton")!);
@@ -177,7 +181,7 @@ public class LyricsPanelToolbarTests
             Assert.False(context.Room.IsLyricAutoSending);
             Assert.Same(context.Room.Lyrics[1], context.Room.ActiveLyricLine);
             var pausedPosition = context.Room.LyricPlaybackPositionSeconds;
-            Assert.True(pausedPosition >= 10);
+            Assert.True(pausedPosition >= 12);
 
             if (playback is not null)
             {
@@ -186,8 +190,6 @@ public class LyricsPanelToolbarTests
 
             Assert.Equal(pausedPosition, context.Room.LyricPlaybackPositionSeconds);
             Assert.Equal(LucideIconKind.Play, Assert.Single(icons, icon => icon.IsEffectivelyVisible).Kind);
-            Click(window, view.FindControl<Button>("LyricStopButton")!);
-            Assert.Equal(1, context.Room.LyricPlaybackPositionSeconds, 3);
 
             var originalPreventRepeatedSend = context.Room.PreventRepeatedLyricSend;
             Click(window, view.FindControl<CheckBox>("PreventRepeatedLyricSendCheckBox")!);
@@ -219,10 +221,10 @@ public class LyricsPanelToolbarTests
     }
 
     /// <summary>
-    /// 相邻的下一句按钮分别保留暂停或启动播放，均只发送一次目标行。
+    /// 同一个下一句按钮在暂停时启动播放，播放中再次点击继续播放。
     /// </summary>
     [AvaloniaFact]
-    public async Task NextButtonsPreservePauseOrStartPlaybackAsRequested()
+    public async Task NextButtonStartsOrContinuesPlayback()
     {
         using var context = new LyricNavigationViewTestContext();
         using var view = new LyricsPanelView(new(context.ViewModel, context.Room));
@@ -234,19 +236,20 @@ public class LyricsPanelToolbarTests
             window.Show();
             PumpLayout(window);
             var next = view.FindControl<Button>("NextLyricButton")!;
-            var nextAndPlay = view.FindControl<Button>("NextLyricAndPlayButton")!;
-            Assert.Same(next.Parent, nextAndPlay.Parent);
-            Assert.True(next.Bounds.Right < nextAndPlay.Bounds.Left);
-            Click(window, next);
             Assert.False(context.Room.IsLyricAutoSending);
-            Click(window, nextAndPlay);
-            playback = Assert.IsAssignableFrom<IAsyncRelayCommand>(nextAndPlay.Command).ExecutionTask;
+            Click(window, next);
+            playback = Assert.IsAssignableFrom<IAsyncRelayCommand>(next.Command).ExecutionTask;
+
+            Assert.True(context.Room.IsLyricAutoSending);
+            Assert.Same(context.Room.Lyrics[1], context.Room.ActiveLyricLine);
+            Assert.Equal(["【♪第二句】"], context.SendService.SentMessages);
+            Assert.True(next.IsEffectivelyEnabled);
+            Click(window, next);
 
             Assert.True(context.Room.IsLyricAutoSending);
             Assert.Same(context.Room.Lyrics[2], context.Room.ActiveLyricLine);
             Assert.Equal(["【♪第二句】", "【♪第三句】"], context.SendService.SentMessages);
             Assert.False(next.IsEffectivelyEnabled);
-            Assert.False(nextAndPlay.IsEffectivelyEnabled);
         }
         finally
         {

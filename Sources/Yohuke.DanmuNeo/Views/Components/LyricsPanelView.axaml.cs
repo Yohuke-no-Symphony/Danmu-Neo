@@ -26,6 +26,7 @@ public partial class LyricsPanelView : WorkbenchRoomPanel
     private bool isLyricSeekRepeating;
     private bool isLyricAutoFollowEnabled = true;
     private WorkbenchSelection? holdSelection;
+    private WorkbenchSelection? pendingLyricScroll;
 
     /// <summary>
     /// 创建并连接歌词面板。
@@ -133,6 +134,7 @@ public partial class LyricsPanelView : WorkbenchRoomPanel
     protected override void DisposePanel()
     {
         StopHeldActions();
+        pendingLyricScroll = null;
 
         if (lyricSeekRepeatTimer is not null)
         {
@@ -169,7 +171,8 @@ public partial class LyricsPanelView : WorkbenchRoomPanel
 
     private void LyricListBox_OnScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        if (Context?.CurrentRoom?.IsLyricAutoSending == true)
+        if (Context?.CurrentRoom?.IsLyricAutoSending == true &&
+            (e.ViewportDelta != default || e.ExtentDelta.Y != 0))
         {
             QueueActiveLyricScroll();
         }
@@ -331,11 +334,22 @@ public partial class LyricsPanelView : WorkbenchRoomPanel
             return;
         }
 
+        var isScrollQueued = pendingLyricScroll is not null;
+        pendingLyricScroll = selection;
+
+        if (isScrollQueued)
+        {
+            return;
+        }
+
         Dispatcher.UIThread.Post(() =>
         {
-            if (Context.IsCurrent(selection))
+            var requestedSelection = pendingLyricScroll;
+            pendingLyricScroll = null;
+
+            if (requestedSelection is not null && Context.IsCurrent(requestedSelection))
             {
-                ScrollActiveLyricIntoView(selection.Room);
+                ScrollActiveLyricIntoView(requestedSelection.Room);
             }
         }, DispatcherPriority.Background);
     }
@@ -367,14 +381,14 @@ public partial class LyricsPanelView : WorkbenchRoomPanel
             row = LyricListBox.ContainerFromIndex(index);
         }
 
-        if (row?.FindAncestorOfType<ScrollContentPresenter>() is not { } viewport ||
-            row.TranslatePoint(new(0, row.Bounds.Height / 2), viewport) is not { } center)
+        if (row?.FindAncestorOfType<ScrollContentPresenter>()?.Child is not { } content ||
+            row.TranslatePoint(new(0, row.Bounds.Height / 2), content) is not { } center)
         {
             return;
         }
 
         var offset = scroll.Offset;
-        var targetY = Math.Clamp(offset.Y + center.Y - scroll.Viewport.Height / 2, 0, scroll.ScrollBarMaximum.Y);
+        var targetY = Math.Clamp(center.Y - scroll.Viewport.Height / 2, 0, scroll.ScrollBarMaximum.Y);
         if (Math.Abs(targetY - offset.Y) > 0.5)
         {
             scroll.SetCurrentValue(ScrollViewer.OffsetProperty, offset.WithY(targetY));

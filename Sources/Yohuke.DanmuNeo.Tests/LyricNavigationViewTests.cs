@@ -28,6 +28,7 @@ public class LyricNavigationViewTests
         context.Room.LyricInput = "[00:01]当前句\n[00:02]\n[00:03] \t\n[00:04]有效句\n[00:05]";
         context.Room.ApplyLyric();
         var window = CreateWindow(context, false);
+        Task? playback = null;
 
         try
         {
@@ -36,13 +37,17 @@ public class LyricNavigationViewTests
             Assert.True(button.IsEffectivelyEnabled);
 
             Click(window, button);
+            playback = context.Room.SeekNextAndPlayLyricCommand.ExecutionTask;
 
             Assert.Equal(["【♪有效句】"], context.SendService.SentMessages);
             Assert.Same(context.Room.Lyrics[3], context.Room.ActiveLyricLine);
+            Assert.True(context.Room.IsLyricAutoSending);
             Assert.False(button.IsEffectivelyEnabled);
         }
         finally
         {
+            context.Room.StopAutoLyric();
+            await (playback ?? Task.CompletedTask);
             await CloseWindowAsync(window);
         }
     }
@@ -65,26 +70,27 @@ public class LyricNavigationViewTests
         context.Room.LyricInput = "[00:01]当前句\n[00:02]删除";
         context.Room.ApplyLyric();
         var window = CreateWindow(context, false);
+        Task? playback = null;
 
         try
         {
             var view = await ShowLyricsAsync(window);
             var button = Assert.IsType<Button>(view.FindControl<Button>("NextLyricButton"));
-            var playButton = Assert.IsType<Button>(view.FindControl<Button>("NextLyricAndPlayButton"));
             Assert.False(button.IsEffectivelyEnabled);
-            Assert.False(playButton.IsEffectivelyEnabled);
 
             context.ViewModel.Settings.ShieldReplacementRules[0].ReplacementText = "有效句";
             await context.ViewModel.CloseSettingsAsync();
             PumpLayout(window);
 
             Assert.True(button.IsEffectivelyEnabled);
-            Assert.True(playButton.IsEffectivelyEnabled);
             Click(window, button);
+            playback = context.Room.SeekNextAndPlayLyricCommand.ExecutionTask;
             Assert.Equal(["【♪有效句】"], context.SendService.SentMessages);
         }
         finally
         {
+            context.Room.StopAutoLyric();
+            await (playback ?? Task.CompletedTask);
             await CloseWindowAsync(window);
         }
     }
@@ -100,6 +106,7 @@ public class LyricNavigationViewTests
         using var context = new LyricNavigationViewTestContext();
         context.ViewModel.Settings.WorkspaceToolColumnWidth = toolWidth;
         var window = CreateWindow(context, false);
+        Task? playback = null;
 
         try
         {
@@ -114,9 +121,10 @@ public class LyricNavigationViewTests
             }
 
             Click(window, button);
+            playback = context.Room.SeekNextAndPlayLyricCommand.ExecutionTask;
             Assert.Equal(["【♪第二句】"], context.SendService.SentMessages);
             Assert.Same(context.Room.Lyrics[1], context.Room.ActiveLyricLine);
-            Assert.False(context.Room.IsLyricAutoSending);
+            Assert.True(context.Room.IsLyricAutoSending);
             SavePreview(window, toolWidth);
             Click(window, button);
             Assert.Equal(["【♪第二句】", "【♪第三句】"], context.SendService.SentMessages);
@@ -127,6 +135,8 @@ public class LyricNavigationViewTests
         }
         finally
         {
+            context.Room.StopAutoLyric();
+            await (playback ?? Task.CompletedTask);
             await CloseWindowAsync(window);
         }
     }
@@ -192,6 +202,7 @@ public class LyricNavigationViewTests
             Press(window, PhysicalKey.ArrowDown, modifiers);
             Assert.Equal(["【♪第二句】", "【♪第三句】"], context.SendService.SentMessages);
             Assert.Same(context.Room.Lyrics[2], context.Room.ActiveLyricLine);
+            Assert.False(context.Room.IsLyricAutoSending);
         }
         finally
         {
@@ -296,12 +307,11 @@ public class LyricNavigationViewTests
     }
 
     /// <summary>
-    /// 播放时手动滚动暂停跟随后，两个下一句按钮和快捷键重新居中显示目标行。
+    /// 播放时手动滚动暂停跟随后，下一句按钮和快捷键重新居中显示目标行。
     /// </summary>
     [AvaloniaTheory]
     [InlineData("shortcut")]
     [InlineData("NextLyricButton")]
-    [InlineData("NextLyricAndPlayButton")]
     public async Task NextLineRestoresFollowingAfterManualScroll(string source)
     {
         using var context = new LyricNavigationViewTestContext();
@@ -357,6 +367,83 @@ public class LyricNavigationViewTests
         }
     }
 
+    /// <summary>
+    /// 长短歌词交替时，播放行居中后保持稳定，列表到达首尾时贴齐边界。
+    /// </summary>
+    [AvaloniaFact]
+    public async Task PlaybackScrollStabilizesAcrossWrappedLyrics()
+    {
+        const int OFFSET_CHANGE_LIMIT = 8;
+        using var context = new LyricNavigationViewTestContext();
+        context.Room.LyricInput = string.Join('\n', Enumerable.Range(0, 80)
+            .Select(index => $"[{index / 6:00}:{index % 6 * 10:00}]歌词 {index}"));
+        context.Room.TranslatedLyricInput = string.Join('\n', Enumerable.Range(0, 80)
+            .Where(index => index % 7 < 3)
+            .Select(index => $"[{index / 6:00}:{index % 6 * 10:00}]" + new string('长', index % 7 * 60 + 50)));
+        context.Room.ApplyLyric();
+        using var view = new LyricsPanelView(new(context.ViewModel, context.Room));
+        var window = new Window { Width = 320, Height = 460, Content = view };
+        Task? playback = null;
+
+        try
+        {
+            window.Show();
+            PumpLayout(window);
+            var list = view.FindControl<ListBox>("LyricListBox")!;
+            var scroll = Assert.IsType<ScrollViewer>(list.Scroll);
+            var offsetChanges = 0;
+            scroll.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ScrollViewer.OffsetProperty &&
+                    ++offsetChanges == OFFSET_CHANGE_LIMIT && context.Room.IsLyricAutoSending)
+                {
+                    // 旧的居中循环会让 Dispatcher 持续排队，先暂停以便报告失败。
+                    _ = context.Room.ToggleAutoLyricAsync();
+                }
+            };
+
+            context.Room.SeekLyricLineStart(context.Room.Lyrics[10]);
+            PumpLayout(window);
+            playback = context.Room.StartAutoLyricAsync();
+
+            foreach (var index in Enumerable.Range(11, 14).Concat(Enumerable.Range(63, 16)))
+            {
+                offsetChanges = 0;
+                context.Room.SeekLyricLineStart(context.Room.Lyrics[index]);
+                PumpLayout(window);
+
+                Assert.True(context.Room.IsLyricAutoSending, $"歌词行 {index} 反复调整滚动位置。");
+                var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(index));
+                var viewport = row.FindAncestorOfType<ScrollContentPresenter>()!;
+                Assert.InRange(GetCenter(row, viewport).Y - scroll.Viewport.Height / 2, -1, 1);
+            }
+
+            var centeredOffset = scroll.Offset.Y;
+            offsetChanges = 0;
+
+            for (var step = 1; step <= 4; step++)
+            {
+                context.Room.ActiveLyricLine!.Progress = step * 0.2;
+                PumpLayout(window);
+                Assert.Equal(centeredOffset, scroll.Offset.Y, 3);
+            }
+
+            Assert.Equal(0, offsetChanges);
+            context.Room.SeekLyricLineStart(context.Room.Lyrics[^1]);
+            PumpLayout(window);
+            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            context.Room.SeekLyricLineStart(context.Room.Lyrics[0]);
+            PumpLayout(window);
+            Assert.Equal(0, scroll.Offset.Y, 0.5);
+        }
+        finally
+        {
+            context.Room.StopAutoLyric();
+            await (playback ?? Task.CompletedTask);
+            await CloseWindowAsync(window);
+        }
+    }
+
     private static Window CreateWindow(LyricNavigationViewTestContext context, bool useMainWindow)
     {
         if (useMainWindow)
@@ -399,9 +486,9 @@ public class LyricNavigationViewTests
         window.UpdateLayout();
     }
 
-    private static Point GetCenter(Control control, Window window)
+    private static Point GetCenter(Control control, Visual relativeTo)
     {
-        return control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        return control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), relativeTo)!.Value;
     }
 
     private static void Click(Window window, Control control)

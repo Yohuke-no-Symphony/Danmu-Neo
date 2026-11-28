@@ -40,7 +40,7 @@ public sealed class ViewsLocalizationTests
             var lines = context.Room.Lyrics.ToArray();
             var selector = view.FindControl<ComboBox>("LyricSendModeSelector")!;
             var selectedMode = selector.SelectedValue;
-            var button = view.FindControl<Button>("LyricStopButton")!;
+            var button = view.FindControl<Button>("NextLyricButton")!;
             var command = button.Command;
             var chineseTip = ToolTip.GetTip(button);
 
@@ -48,8 +48,8 @@ public sealed class ViewsLocalizationTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.NotEqual(chineseTip, ToolTip.GetTip(button));
-            Assert.Equal(Localization.Get("UI.LyricsPanelView.StopAndReset"), ToolTip.GetTip(button));
-            Assert.Equal(Localization.Get("UI.LyricsPanelView.StopAndReset"), AutomationProperties.GetName(button));
+            Assert.Equal(Localization.Get("UI.LyricsPanelView.SendNextAndPlay"), ToolTip.GetTip(button));
+            Assert.Equal(Localization.Get("UI.LyricsPanelView.SendNextAndPlay"), AutomationProperties.GetName(button));
             Assert.Same(command, button.Command);
             Assert.Same(selector, view.FindControl<ComboBox>("LyricSendModeSelector"));
             Assert.Equal(selectedMode, selector.SelectedValue);
