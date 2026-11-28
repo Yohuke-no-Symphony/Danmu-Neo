@@ -1,14 +1,14 @@
-<components:WorkbenchRoomPanel xmlns="https://github.com/avaloniaui"
-                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                               xmlns:workspace="clr-namespace:Yohuke.DanmuNeo.Models.Workspace"
-                               xmlns:state="clr-namespace:Yohuke.DanmuNeo.Models.State"
-                               xmlns:components="clr-namespace:Yohuke.DanmuNeo.Views.Components"
-                               xmlns:items="clr-namespace:Yohuke.DanmuNeo.ViewModels.Items"
-                               x:Class="Yohuke.DanmuNeo.Views.Components.SuperChatPanelView"
-                               x:DataType="items:LiveRoomTabViewModel"
-                               x:CompileBindings="True"
-                               x:Name="Root">
-    <components:WorkbenchRoomPanel.HeaderActionsTemplate>
+<components:WorkbenchFeedListPanel xmlns="https://github.com/avaloniaui"
+                                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                   xmlns:workspace="clr-namespace:Yohuke.DanmuNeo.Models.Workspace"
+                                   xmlns:state="clr-namespace:Yohuke.DanmuNeo.Models.State"
+                                   xmlns:components="clr-namespace:Yohuke.DanmuNeo.Views.Components"
+                                   xmlns:items="clr-namespace:Yohuke.DanmuNeo.ViewModels.Items"
+                                   x:Class="Yohuke.DanmuNeo.Views.Components.SuperChatPanelView"
+                                   x:DataType="items:LiveRoomTabViewModel"
+                                   x:CompileBindings="True"
+                                   x:Name="Root">
+    <components:WorkbenchFeedListPanel.HeaderActionsTemplate>
         <DataTemplate x:DataType="components:SuperChatPanelView">
             <Button x:Name="SuperChatScrollToLatestButton"
                     Classes="dockChromeButton"
@@ -16,17 +16,16 @@
                     ToolTip.Tip="{Loc Key=UI.SuperChatPanelView.ScrollToLatest}"
                     AutomationProperties.Name="{Loc Key=UI.SuperChatPanelView.ScrollToLatest}"
                     Command="{Binding ScrollToLatestCommand}">
-                <LucideIcon Kind="ArrowDownToLine" Width="16" Height="16" />
+                <LucideIcon Kind="{Binding ScrollToLatestIconKind}" Width="16" Height="16" />
             </Button>
         </DataTemplate>
-    </components:WorkbenchRoomPanel.HeaderActionsTemplate>
+    </components:WorkbenchFeedListPanel.HeaderActionsTemplate>
     <Border Padding="{StaticResource WorkbenchPanelPadding}">
         <Grid Classes.compactDanmu="{Binding #Root.Context.Application.IsCompactDanmuDisplay}"
               Classes.compactDanmuWrap="{Binding #Root.Context.Application.IsCompactDanmuWrap}"
               Classes.compactSuperChatWrap="{Binding #Root.Context.Application.IsCompactSuperChatWrap}">
             <ListBox x:Name="SuperChatListBox"
-                     Classes="feedList"
-                     ItemsSource="{Binding SuperChats}">
+                     Classes="feedList">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="workspace:SuperChatItem">
                         <Button Classes="scFeedButton"
@@ -88,4 +87,4 @@
             </ListBox>
         </Grid>
     </Border>
-</components:WorkbenchRoomPanel>
+</components:WorkbenchFeedListPanel>

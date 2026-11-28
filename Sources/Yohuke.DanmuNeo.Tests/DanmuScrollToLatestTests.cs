@@ -12,6 +12,7 @@ using Yohuke.DanmuNeo.Layouts;
 using Yohuke.DanmuNeo.Services;
 using Yohuke.DanmuNeo.ViewModels.Items;
 using Yohuke.DanmuNeo.Views;
+using Yohuke.DanmuNeo.Views.Components;
 using Yohuke.DanmuNeo.Windowing;
 
 namespace Yohuke.DanmuNeo.Tests;
@@ -67,7 +68,7 @@ public class DanmuScrollToLatestTests
             Assert.InRange(icon.Bounds.Width, 16, button.Bounds.Width);
             Assert.InRange(icon.Bounds.Height, 16, button.Bounds.Height);
 
-            scroll.Offset = new(0, 180);
+            FeedScrollTestInput.ScrollByWheel(scroll, 6);
             PumpLayout(host);
             Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
             fixture.Room.AddDanmu(new() { RoomId = "100", Content = new string('长', 180) });
@@ -79,7 +80,7 @@ public class DanmuScrollToLatestTests
             PumpLayout(host);
             Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
 
-            scroll.Offset = new(0, 180);
+            FeedScrollTestInput.ScrollByWheel(scroll, 6);
             PumpLayout(host);
             fixture.Room.AddDanmu(new() { RoomId = "100", Content = "再次翻阅时保留阅读位置" });
             PumpLayout(host);
@@ -129,15 +130,39 @@ public class DanmuScrollToLatestTests
             var button = GetHeaderButton(floating);
             Assert.Same(command, button.Command);
             var scroll = workbench.Panels.Danmu.FindControl<ScrollViewer>("DanmuScrollViewer")!;
-            scroll.Offset = new(0, 180);
+            FeedScrollTestInput.ScrollByWheel(scroll, 6);
             PumpLayout(floating);
             Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
+            var icon = Assert.IsType<LucideIcon>(button.Content);
+            Assert.Equal(LucideIconKind.ArrowDownToLine, icon.Kind);
+            fixture.ViewModel.IsNewestFeedFirst = true;
+            PumpLayout(floating);
+            Assert.Equal(LucideIconKind.ArrowUpToLine, icon.Kind);
+            Assert.Equal(0, scroll.Offset.Y, 0.5);
+            FeedScrollTestInput.ScrollByWheel(scroll, -6);
+            PumpLayout(floating);
+            Assert.True(scroll.Offset.Y > 1);
 
             ClickButton(floating, button);
             PumpLayout(floating);
 
-            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            Assert.Equal(0, scroll.Offset.Y, 0.5);
             Assert.True(workbench.Layouts.IsVisible(WorkbenchPanelIds.DANMU));
+
+            FeedScrollTestInput.ScrollByWheel(scroll, -6);
+            PumpLayout(floating);
+            var list = workbench.Panels.Danmu.FindControl<DanmuFeedList>("DanmuItemsControl")!;
+            var row = list.GetRealizedContainers().OfType<Button>()
+                .First(control => control.TranslatePoint(default, scroll) is { Y: >= 0 } position &&
+                                  position.Y < scroll.Viewport.Height);
+            Assert.True(row.Focus());
+            PumpLayout(floating);
+            Assert.True(scroll.Offset.Y > 1);
+
+            floating.KeyPressQwerty(PhysicalKey.Home, RawInputModifiers.Alt);
+            floating.KeyReleaseQwerty(PhysicalKey.Home, RawInputModifiers.Alt);
+            PumpLayout(floating);
+            Assert.Equal(0, scroll.Offset.Y, 0.5);
         }
         finally
         {
@@ -149,11 +174,13 @@ public class DanmuScrollToLatestTests
     /// 默认快捷键在主窗及输入浮窗内均可回到最新，不改变同传草稿、光标与输入焦点。
     /// </summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ShortcutReturnsToLatestFromComposerWithoutChangingDraft(bool floatingComposer)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ShortcutReturnsToLatestFromComposerWithoutChangingDraft(bool floatingComposer, bool newestFirst)
     {
         using var fixture = new LiveRoomFeedViewTestContext();
+        fixture.ViewModel.IsNewestFeedFirst = newestFirst;
         PopulateDanmu(fixture.Room);
         var main = new MainWindow { DataContext = fixture.ViewModel, Width = 1100, Height = 800 };
 
@@ -179,9 +206,9 @@ public class DanmuScrollToLatestTests
             input.Text = "保留同传草稿和输入位置";
             input.CaretIndex = 3;
             var scroll = workbench.Panels.Danmu.FindControl<ScrollViewer>("DanmuScrollViewer")!;
-            scroll.Offset = new(0, 180);
+            FeedScrollTestInput.ScrollByWheel(scroll, newestFirst ? -6 : 6);
             PumpLayout(main, host);
-            Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
+            Assert.True(Math.Abs(scroll.Offset.Y - (newestFirst ? 0 : scroll.ScrollBarMaximum.Y)) > 1);
             Assert.True(input.IsFocused);
             fixture.Room.AddDanmu(new() { RoomId = "100", Content = "快捷键之前排队的锚点定位" });
 
@@ -189,13 +216,13 @@ public class DanmuScrollToLatestTests
             host.KeyReleaseQwerty(PhysicalKey.Home, RawInputModifiers.Alt);
             PumpLayout(main, host);
 
-            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            Assert.Equal(newestFirst ? 0 : scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
             Assert.Equal("保留同传草稿和输入位置", input.Text);
             Assert.Equal(3, input.CaretIndex);
             Assert.True(input.IsFocused);
             fixture.Room.AddDanmu(new() { RoomId = "100", Content = "快捷键回到最新后跟随" });
             PumpLayout(main, host);
-            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            Assert.Equal(newestFirst ? 0 : scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
         }
         finally
         {
@@ -225,7 +252,7 @@ public class DanmuScrollToLatestTests
             var binding = Assert.Single(fixture.ViewModel.Settings.ShortcutBindings,
                 item => item.ActionKey == "danmu.scrollToTop");
             binding.GestureText = "Ctrl+Shift+T";
-            scroll.Offset = new(0, 180);
+            FeedScrollTestInput.ScrollByWheel(scroll, 6);
             PumpLayout(main);
 
             main.KeyPressQwerty(PhysicalKey.Home, RawInputModifiers.Alt);
@@ -239,7 +266,7 @@ public class DanmuScrollToLatestTests
             PumpLayout(main);
             Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
 
-            scroll.Offset = new(0, 180);
+            FeedScrollTestInput.ScrollByWheel(scroll, 6);
             PumpLayout(main);
             binding.IsEnabled = false;
             main.KeyPressQwerty(PhysicalKey.T, modifiers);

@@ -14,7 +14,7 @@
                     ToolTip.Tip="{Loc Key=UI.RedPocketPanelView.ScrollToLatest}"
                     AutomationProperties.Name="{Loc Key=UI.RedPocketPanelView.ScrollToLatest}"
                     Command="{Binding ScrollToLatestCommand}">
-                <LucideIcon Kind="ArrowDownToLine" Width="16" Height="16" />
+                <LucideIcon Kind="{Binding ScrollToLatestIconKind}" Width="16" Height="16" />
             </Button>
         </DataTemplate>
     </components:WorkbenchFeedListPanel.HeaderActionsTemplate>
@@ -22,8 +22,7 @@
         <Grid Classes.compactDanmu="{Binding #Root.Context.Application.IsCompactDanmuDisplay}">
             <ListBox x:Name="RedPocketListBox"
                      Classes="feedList"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ItemsSource="{Binding RedPocketItems}">
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="workspace:RedPocketFeedItem">
                         <Button Classes="danmuFeedButton"

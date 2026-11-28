@@ -60,6 +60,9 @@
             <StackPanel Spacing="10">
                 <TextBlock Text="{Loc Key=UI.GlobalSettingsView.DanmuSettings}"
                            Classes="sectionTitle" />
+                <CheckBox x:Name="NewestFeedFirstCheckBox"
+                          Content="{Loc Key=UI.GlobalSettingsView.NewestFeedFirst}"
+                          IsChecked="{Binding IsNewestFeedFirst, Mode=TwoWay}" />
                 <CheckBox Content="{Loc Key=UI.GlobalSettingsView.CompactDanmu}"
                           IsChecked="{Binding IsCompactDanmuDisplay}" />
                 <StackPanel Margin="16,0,0,0"

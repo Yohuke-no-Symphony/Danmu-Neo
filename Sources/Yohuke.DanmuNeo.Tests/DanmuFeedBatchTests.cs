@@ -12,7 +12,7 @@ namespace Yohuke.DanmuNeo.Tests;
 [Collection(AvaloniaDispatcherTestCollection.NAME)]
 public sealed class DanmuFeedBatchTests
 {
-    /// <summary>同一轮实时突发只裁掉一个旧区间并追加一个新区间。</summary>
+    /// <summary>实时突发批量裁剪和追加时，反序视图同步映射区间并复用消息对象。</summary>
     [AvaloniaFact]
     public void LiveBurstPublishesTwoRangesAndPreservesRetainedReferences()
     {
@@ -26,7 +26,10 @@ public sealed class DanmuFeedBatchTests
         var previous = room.DanmuItems.ToArray();
         var expected = Enumerable.Range(0, 40).Select(index => $"新消息 {index}").ToArray();
         var changes = new List<NotifyCollectionChangedEventArgs>();
+        var reversedChanges = new List<NotifyCollectionChangedEventArgs>();
+        using var reversed = new ReversedFeedItems(room.DanmuItems);
         room.DanmuItems.CollectionChanged += (_, change) => changes.Add(change);
+        reversed.CollectionChanged += (_, change) => reversedChanges.Add(change);
         room.StartListening();
         for (var index = 0; index < expected.Length; index++)
         {
@@ -41,6 +44,7 @@ public sealed class DanmuFeedBatchTests
         Assert.Same(previous[40], room.DanmuItems[0]);
         Assert.Same(previous[^1], room.DanmuItems[259]);
         Assert.Equal(expected, room.DanmuItems.Skip(260).Select(item => item.Content));
+        Assert.Equal(room.DanmuItems.Reverse(), reversed.Cast<DanmuFeedItem>());
         Assert.Collection(changes, change =>
         {
             Assert.Equal(NotifyCollectionChangedAction.Remove, change.Action);
@@ -51,6 +55,17 @@ public sealed class DanmuFeedBatchTests
             Assert.Equal(NotifyCollectionChangedAction.Add, change.Action);
             Assert.Equal(260, change.NewStartingIndex);
             Assert.Equal(40, change.NewItems!.Count);
+        });
+        Assert.Collection(reversedChanges, change =>
+        {
+            Assert.Equal(NotifyCollectionChangedAction.Remove, change.Action);
+            Assert.Equal(260, change.OldStartingIndex);
+            Assert.Equal(previous.Take(40).Reverse(), change.OldItems!.Cast<DanmuFeedItem>());
+        }, change =>
+        {
+            Assert.Equal(NotifyCollectionChangedAction.Add, change.Action);
+            Assert.Equal(0, change.NewStartingIndex);
+            Assert.Equal(expected.Reverse(), change.NewItems!.Cast<DanmuFeedItem>().Select(item => item.Content));
         });
     }
 

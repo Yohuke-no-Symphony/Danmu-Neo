@@ -215,6 +215,22 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
         }
     }
 
+    /// <summary>是否从列表顶部显示最新的实时消息。</summary>
+    public bool IsNewestFeedFirst
+    {
+        get => Settings.NewestFeedFirst;
+        set
+        {
+            if (Settings.NewestFeedFirst == value)
+            {
+                return;
+            }
+
+            Settings.NewestFeedFirst = value;
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>
     /// 是否使用紧凑弹幕显示。
     /// </summary>

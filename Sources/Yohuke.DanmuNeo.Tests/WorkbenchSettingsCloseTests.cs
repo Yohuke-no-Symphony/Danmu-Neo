@@ -9,10 +9,46 @@ using Yohuke.DanmuNeo.Windowing;
 namespace Yohuke.DanmuNeo.Tests;
 
 /// <summary>
-/// 验证设置保存失败的统一关闭入口与恢复能力。
+/// 验证工作台设置的统一关闭入口和保存结果。
 /// </summary>
 public class WorkbenchSettingsCloseTests
 {
+    /// <summary>旧设置默认在底部刷新，切换复选框后通过关闭入口保存。</summary>
+    [AvaloniaFact]
+    public async Task ClosingSettingsPersistsNewestFeedFirst()
+    {
+        using var context = new WorkspaceSidebarTestContext(240);
+        File.WriteAllText(context.StateService.SettingsFilePath, """{"SidebarWidth":240}""");
+        Assert.False(context.StateService.Load().Settings.NewestFeedFirst);
+        var main = new MainWindow { DataContext = context.ViewModel };
+
+        try
+        {
+            main.Show();
+            await main.Initialization;
+            var workbench = Assert.IsType<WorkbenchSession>(main.Workbench);
+            workbench.MenuCatalog.SettingsCommand.Execute(null);
+            var settings = Assert.IsAssignableFrom<Window>(workbench.Windows.FindAuxiliary("settings"));
+            var view = Assert.Single(settings.GetVisualDescendants().OfType<SettingsDialogView>());
+            var toggle = Assert.Single(settings.GetVisualDescendants().OfType<CheckBox>(),
+                checkBox => checkBox.Name == "NewestFeedFirstCheckBox");
+            Assert.Equal(false, toggle.IsChecked);
+
+            toggle.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+            Assert.True(context.ViewModel.IsNewestFeedFirst);
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            settings.Closed += (_, _) => closed.TrySetResult();
+            view.CloseSettingsCommand.Execute(null);
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.True(context.StateService.Load().Settings.NewestFeedFirst);
+        }
+        finally
+        {
+            await main.CloseWorkbenchAsync();
+        }
+    }
+
     /// <summary>
     /// 页面按钮和原生关闭保存失败时保留设置及录制清理结果，恢复存储后可再次关闭。
     /// </summary>

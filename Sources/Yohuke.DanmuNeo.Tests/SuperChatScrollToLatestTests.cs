@@ -67,12 +67,14 @@ public class SuperChatScrollToLatestTests
             Assert.InRange(icon.Bounds.Width, 16, button.Bounds.Width);
             Assert.InRange(icon.Bounds.Height, 16, button.Bounds.Height);
             Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
-            list.SelectedIndex = 40;
-            var selected = Assert.IsType<SuperChatItem>(list.SelectedItem);
-            list.ScrollIntoView(40);
+            FeedScrollTestInput.ScrollByWheel(scroll, 6);
             PumpLayout(host);
             Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
-            var anchor = Assert.IsType<ListBoxItem>(list.ContainerFromItem(selected));
+            var anchor = list.GetRealizedContainers().OfType<ListBoxItem>()
+                .First(row => row.TranslatePoint(default, scroll) is { Y: >= 0 } position &&
+                              position.Y < scroll.Viewport.Height);
+            var selected = Assert.IsType<SuperChatItem>(anchor.DataContext);
+            list.SelectedItem = selected;
             var anchorY = anchor.TranslatePoint(default, scroll)!.Value.Y;
             fixture.Room.AddSuperChat(new()
             {
@@ -126,11 +128,13 @@ public class SuperChatScrollToLatestTests
     /// SC 与弹幕快捷键独立作用，从主窗或浮窗输入时保留草稿、光标和输入焦点。
     /// </summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ShortcutWorksFromComposerAndKeepsDanmuScrollIndependent(bool floatingComposer)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ShortcutWorksFromComposerAndKeepsDanmuScrollIndependent(bool floatingComposer, bool newestFirst)
     {
         using var fixture = new LiveRoomFeedViewTestContext();
+        fixture.ViewModel.IsNewestFeedFirst = newestFirst;
         PopulateFeed(fixture.Room);
 
         for (var index = 0; index < 80; index++)
@@ -163,11 +167,12 @@ public class SuperChatScrollToLatestTests
             var list = workbench.Panels.SuperChat.GetVisualDescendants().OfType<ListBox>().Single();
             var scroll = list.GetVisualDescendants().OfType<ScrollViewer>().Single();
             var danmuScroll = workbench.Panels.Danmu.FindControl<ScrollViewer>("DanmuScrollViewer")!;
-            list.ScrollIntoView(40);
-            danmuScroll.Offset = new(0, 180);
+            var historyWheelDelta = newestFirst ? -6 : 6;
+            FeedScrollTestInput.ScrollByWheel(scroll, historyWheelDelta);
+            FeedScrollTestInput.ScrollByWheel(danmuScroll, historyWheelDelta);
             PumpLayout(main, host);
-            Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
-            Assert.InRange(danmuScroll.Offset.Y, 0, danmuScroll.ScrollBarMaximum.Y - 1);
+            Assert.True(Math.Abs(scroll.Offset.Y - (newestFirst ? 0 : scroll.ScrollBarMaximum.Y)) > 1);
+            Assert.True(Math.Abs(danmuScroll.Offset.Y - (newestFirst ? 0 : danmuScroll.ScrollBarMaximum.Y)) > 1);
             Assert.True(input.IsFocused);
             var modifiers = RawInputModifiers.Alt | RawInputModifiers.Shift;
 
@@ -175,18 +180,18 @@ public class SuperChatScrollToLatestTests
             host.KeyReleaseQwerty(PhysicalKey.Home, modifiers);
             PumpLayout(main, host);
 
-            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
-            Assert.InRange(danmuScroll.Offset.Y, 0, danmuScroll.ScrollBarMaximum.Y - 1);
+            Assert.Equal(newestFirst ? 0 : scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            Assert.True(Math.Abs(danmuScroll.Offset.Y - (newestFirst ? 0 : danmuScroll.ScrollBarMaximum.Y)) > 1);
             Assert.Equal("保留 SC 回到最新前的输入内容", input.Text);
             Assert.Equal(3, input.CaretIndex);
             Assert.True(input.IsFocused);
-            list.ScrollIntoView(40);
+            FeedScrollTestInput.ScrollByWheel(scroll, historyWheelDelta);
             PumpLayout(main, host);
             host.KeyPressQwerty(PhysicalKey.Home, RawInputModifiers.Alt);
             host.KeyReleaseQwerty(PhysicalKey.Home, RawInputModifiers.Alt);
             PumpLayout(main, host);
-            Assert.Equal(danmuScroll.ScrollBarMaximum.Y, danmuScroll.Offset.Y, 0.5);
-            Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
+            Assert.Equal(newestFirst ? 0 : danmuScroll.ScrollBarMaximum.Y, danmuScroll.Offset.Y, 0.5);
+            Assert.True(Math.Abs(scroll.Offset.Y - (newestFirst ? 0 : scroll.ScrollBarMaximum.Y)) > 1);
         }
         finally
         {

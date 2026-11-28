@@ -1,4 +1,4 @@
-using System.Collections.Specialized;
+using System.Collections;
 using Yohuke.DanmuNeo.ViewModels.Items;
 using Yohuke.DanmuNeo.Windowing;
 
@@ -21,7 +21,7 @@ public partial class RedPocketPanelView : WorkbenchFeedListPanel
     }
 
     /// <inheritdoc/>
-    protected override INotifyCollectionChanged? GetFeedItems(LiveRoomTabViewModel? room)
+    protected override IList? GetFeedItems(LiveRoomTabViewModel? room)
     {
         return room?.RedPocketItems;
     }

@@ -824,6 +824,7 @@
     "UI.GlobalSettingsView.BlockEmoticonDanmu": "Block emoticon danmu",
     "UI.GlobalSettingsView.CompactDanmu": "Compact danmu display",
     "UI.GlobalSettingsView.DanmuSettings": "Danmu settings",
+    "UI.GlobalSettingsView.NewestFeedFirst": "Show newest messages at the top",
     "UI.GlobalSettingsView.EnableReplacements": "Enable blocked-word replacements",
     "UI.GlobalSettingsView.FeedInsertPrefix": "Message insertion prefix",
     "UI.GlobalSettingsView.FeedInsertSuffix": "Message insertion suffix",

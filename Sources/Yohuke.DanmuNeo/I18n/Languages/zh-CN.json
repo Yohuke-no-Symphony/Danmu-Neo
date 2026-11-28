@@ -824,6 +824,7 @@
     "UI.GlobalSettingsView.BlockEmoticonDanmu": "屏蔽表情弹幕",
     "UI.GlobalSettingsView.CompactDanmu": "紧凑弹幕显示",
     "UI.GlobalSettingsView.DanmuSettings": "弹幕设置",
+    "UI.GlobalSettingsView.NewestFeedFirst": "新消息显示在顶部",
     "UI.GlobalSettingsView.EnableReplacements": "开启屏蔽词处理",
     "UI.GlobalSettingsView.FeedInsertPrefix": "消息插入开符号",
     "UI.GlobalSettingsView.FeedInsertSuffix": "消息插入闭符号",

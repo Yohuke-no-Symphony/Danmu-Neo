@@ -51,12 +51,14 @@ public class LiveRoomDanmuScrollTests
     /// 翻阅时插入不同高度的新弹幕并裁剪旧记录，仍保留正在阅读的条目位置。
     /// </summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void IncomingDanmuPreservesReadingAnchor(bool compact)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void IncomingDanmuPreservesReadingAnchor(bool compact, bool newestFirst)
     {
         using var context = new LiveRoomFeedViewTestContext();
-        var view = CreateView(context, compact);
+        using var view = CreateView(context, compact, newestFirst);
         var window = CreateWindow(context, view);
 
         try
@@ -64,7 +66,7 @@ public class LiveRoomDanmuScrollTests
             ShowWindow(window);
             var scroll = view.FindControl<ScrollViewer>("DanmuScrollViewer")!;
             var oldest = context.Room.DanmuItems[0];
-            WheelUp(window, scroll);
+            FeedScrollTestInput.ScrollByWheel(scroll, newestFirst ? -6 : 6);
             PumpLayout(window);
             var (anchorItem, before) = GetReadingAnchor(view, scroll);
             context.Room.AddDanmu(new()
@@ -78,7 +80,7 @@ public class LiveRoomDanmuScrollTests
             Assert.Equal(300, context.Room.DanmuItems.Count);
             Assert.DoesNotContain(oldest, context.Room.DanmuItems);
             Assert.Equal(new string('长', 180), context.Room.DanmuItems[^1].Content);
-            Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
+            Assert.True(Math.Abs(scroll.Offset.Y - (newestFirst ? 0 : scroll.ScrollBarMaximum.Y)) > 1);
         }
         finally
         {
@@ -196,13 +198,15 @@ public class LiveRoomDanmuScrollTests
     }
 
     /// <summary>
-    /// 真实滚动条拖动期间的新消息与临时归零保留锚点，拖回底部后恢复跟随。
+    /// 真实滚动条拖动期间的新消息与临时归零保留锚点，拖回最新端后恢复跟随。
     /// </summary>
-    [AvaloniaFact]
-    public void ScrollbarDragPreservesReadingAcrossIncomingMessagesAndRestoresFollowing()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ScrollbarDragPreservesReadingAcrossIncomingMessagesAndRestoresFollowing(bool newestFirst)
     {
         using var context = new LiveRoomFeedViewTestContext();
-        var view = CreateView(context, false);
+        using var view = CreateView(context, false, newestFirst);
         var window = CreateWindow(context, view);
 
         try
@@ -215,12 +219,12 @@ public class LiveRoomDanmuScrollTests
             PumpLayout(window);
             var thumb = scrollBar.GetVisualDescendants().OfType<Thumb>().Single();
             var start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window)!.Value;
-            var target = start - new Vector(0, 60);
+            var target = start + new Vector(0, newestFirst ? 60 : -60);
             window.MouseMove(start);
             window.MouseDown(start, MouseButton.Left);
             window.MouseMove(target, RawInputModifiers.LeftMouseButton);
             PumpLayout(window);
-            Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
+            Assert.True(Math.Abs(scroll.Offset.Y - (newestFirst ? 0 : scroll.ScrollBarMaximum.Y)) > 1);
             var (item, before) = GetReadingAnchor(view, scroll);
             context.Room.AddDanmu(new() { RoomId = "100", Content = "拖动滚动条期间的新消息" });
             scroll.Offset = default;
@@ -230,19 +234,19 @@ public class LiveRoomDanmuScrollTests
             PumpLayout(window);
 
             AssertAnchorPosition(view, scroll, item, before);
-            Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
+            Assert.True(Math.Abs(scroll.Offset.Y - (newestFirst ? 0 : scroll.ScrollBarMaximum.Y)) > 1);
 
             start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window)!.Value;
-            target = start + new Vector(0, scroll.Viewport.Height);
+            target = start + new Vector(0, newestFirst ? -scroll.Viewport.Height : scroll.Viewport.Height);
             window.MouseMove(start);
             window.MouseDown(start, MouseButton.Left);
             window.MouseMove(target, RawInputModifiers.LeftMouseButton);
             window.MouseUp(target, MouseButton.Left);
             PumpLayout(window);
-            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
-            context.Room.AddDanmu(new() { RoomId = "100", Content = "拖回底部后跟随新弹幕" });
+            Assert.Equal(newestFirst ? 0 : scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            context.Room.AddDanmu(new() { RoomId = "100", Content = "拖回最新端后跟随新弹幕" });
             PumpLayout(window);
-            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            Assert.Equal(newestFirst ? 0 : scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
         }
         finally
         {
@@ -367,6 +371,48 @@ public class LiveRoomDanmuScrollTests
             PumpLayout(window);
 
             Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>手动回到最新后，非输入引起的偏移和后续消息裁剪仍保持跟随。</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LayoutOffsetAfterUserReturnDoesNotStopFollowing(bool newestFirst)
+    {
+        using var context = new LiveRoomFeedViewTestContext();
+        using var view = CreateView(context, false, newestFirst);
+        var window = CreateWindow(context, view);
+
+        try
+        {
+            ShowWindow(window);
+            var scroll = view.FindControl<ScrollViewer>("DanmuScrollViewer")!;
+            FeedScrollTestInput.ScrollByWheel(scroll, newestFirst ? -6 : 6);
+            PumpLayout(window);
+            Assert.True(Math.Abs(scroll.Offset.Y - (newestFirst ? 0 : scroll.ScrollBarMaximum.Y)) > 1);
+            FeedScrollTestInput.ScrollByWheel(scroll, newestFirst ? 1000 : -1000);
+            PumpLayout(window);
+            Assert.Equal(newestFirst ? 0 : scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+
+            for (var batch = 0; batch < 3; batch++)
+            {
+                scroll.Offset = scroll.Offset.WithY(newestFirst ? 36 : scroll.ScrollBarMaximum.Y - 36);
+                context.Room.AddDanmu(new() { RoomId = "100", Content = $"短消息 {batch}" });
+                context.Room.AddDanmu(new() { RoomId = "100", Content = new string('长', 180) + batch });
+                PumpLayout(window);
+
+                Assert.Equal(300, context.Room.DanmuItems.Count);
+                Assert.Equal(newestFirst ? 0 : scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+                var latest = GetRealizedRow(view, context.Room.DanmuItems[^1]);
+                var edge = latest.TranslatePoint(new Point(0, newestFirst ? 0 : latest.Bounds.Height), scroll)!.Value.Y;
+                var viewportEdge = newestFirst ? 0 : scroll.Viewport.Height;
+                Assert.InRange(edge, viewportEdge - 3, viewportEdge + 0.5);
+            }
         }
         finally
         {
@@ -501,9 +547,10 @@ public class LiveRoomDanmuScrollTests
         }
     }
 
-    private static LiveRoomWorkspaceView CreateView(LiveRoomFeedViewTestContext context, bool compact)
+    private static LiveRoomWorkspaceView CreateView(LiveRoomFeedViewTestContext context, bool compact, bool newestFirst = false)
     {
         context.ViewModel.IsCompactDanmuDisplay = compact;
+        context.ViewModel.IsNewestFeedFirst = newestFirst;
         context.Room.DanmuItems.Clear();
 
         for (var index = 0; index < 300; index++)

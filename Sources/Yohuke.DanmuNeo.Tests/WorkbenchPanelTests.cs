@@ -7,8 +7,10 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Lucide.Avalonia;
 using Yohuke.DanmuNeo.Layouts;
 using Yohuke.DanmuNeo.Models.Workspace;
+using Yohuke.DanmuNeo.ViewModels.Items;
 using Yohuke.DanmuNeo.Views.Components;
 using Yohuke.DanmuNeo.Windowing;
 
@@ -443,6 +445,112 @@ public class WorkbenchPanelTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>所有实时列表切换方向时同步调整记录顺序、图标和定位边缘。</summary>
+    [AvaloniaTheory]
+    [InlineData(WorkbenchPanelIds.DANMU)]
+    [InlineData(WorkbenchPanelIds.SUPER_CHAT)]
+    [InlineData(WorkbenchPanelIds.GIFT)]
+    [InlineData(WorkbenchPanelIds.RED_POCKET)]
+    public void FeedDirectionReordersItemsAndChangesLatestAction(string panelId)
+    {
+        using var fixture = new LiveRoomFeedViewTestContext();
+        using var context = new WorkbenchContext(fixture.ViewModel);
+        using var panels = new WorkbenchPanelSet(context);
+        for (var index = 1; index <= 30; index++)
+        {
+            AddFeedMessage(fixture.Room, panelId, index);
+        }
+
+        var panel = Assert.IsAssignableFrom<WorkbenchFeedListPanel>(panels.Panels[panelId]);
+        var button = Assert.IsType<Button>(panel.HeaderActionsTemplate!.Build(panel));
+        button.DataContext = panel;
+        DockPanel.SetDock(button, Avalonia.Controls.Dock.Top);
+        var window = new Window
+        {
+            Width = 480, Height = 420, Content = new DockPanel { Children = { button, panel } }
+        };
+
+        try
+        {
+            window.Show();
+            PumpLayout(window);
+            var list = Assert.Single(panel.GetVisualDescendants().OfType<ItemsControl>(),
+                control => control is ListBox or DanmuFeedList);
+            var scroll = Assert.Single(panel.GetVisualDescendants().OfType<ScrollViewer>());
+            var icon = Assert.IsType<LucideIcon>(button.Content);
+            var chronological = list.Items.ToArray();
+            Assert.True(scroll.ScrollBarMaximum.Y > 1);
+            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            Assert.Equal(LucideIconKind.ArrowDownToLine, icon.Kind);
+
+            FeedScrollTestInput.ScrollByWheel(scroll, 6);
+            PumpLayout(window);
+            Assert.InRange(scroll.Offset.Y, 0, scroll.ScrollBarMaximum.Y - 1);
+            fixture.ViewModel.IsNewestFeedFirst = true;
+            PumpLayout(window);
+
+            Assert.Equal(chronological.Reverse(), list.Items);
+            Assert.Equal(0, scroll.Offset.Y, 0.5);
+            Assert.Equal(LucideIconKind.ArrowUpToLine, icon.Kind);
+            var latest = AddFeedMessage(fixture.Room, panelId, 31);
+            PumpLayout(window);
+            Assert.Same(latest, list.Items[0]);
+            Assert.NotNull(list.ContainerFromItem(latest));
+            Assert.Equal(0, scroll.Offset.Y, 0.5);
+
+            FeedScrollTestInput.ScrollByWheel(scroll, -6);
+            PumpLayout(window);
+            Assert.True(scroll.Offset.Y > 1);
+            Assert.Same(panel.ScrollToLatestCommand, button.Command);
+            button.Command!.Execute(null);
+            PumpLayout(window);
+            Assert.Equal(0, scroll.Offset.Y, 0.5);
+
+            fixture.ViewModel.IsNewestFeedFirst = false;
+            PumpLayout(window);
+            Assert.Equal(chronological.Append(latest), list.Items);
+            Assert.Equal(scroll.ScrollBarMaximum.Y, scroll.Offset.Y, 0.5);
+            Assert.Equal(LucideIconKind.ArrowDownToLine, icon.Kind);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static object AddFeedMessage(LiveRoomTabViewModel room, string panelId, int index)
+    {
+        var content = $"测试消息 {index}";
+        switch (panelId)
+        {
+            case WorkbenchPanelIds.DANMU:
+                room.AddDanmu(new() { RoomId = "100", Content = content });
+                return room.DanmuItems[^1];
+            case WorkbenchPanelIds.SUPER_CHAT:
+                room.AddSuperChat(new() { RoomId = "100", MessageId = $"sc-{index}", Content = content });
+                return room.SuperChats[^1];
+            case WorkbenchPanelIds.GIFT:
+                room.AddGift(new() { RoomId = "100", Uid = 42, UserName = content, GiftName = "小电视", Quantity = 1 });
+                return room.GiftItems[^1];
+            case WorkbenchPanelIds.RED_POCKET:
+                room.AddRedPocket(new()
+                {
+                    RoomId = "100", RedPocket = new() { LotId = index, SenderUid = 42, SenderName = content }
+                });
+                return room.RedPocketItems[^1];
+            default:
+                throw new ArgumentOutOfRangeException(nameof(panelId), panelId, null);
+        }
+    }
+
+    private static void PumpLayout(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
     }
 
     private static Button FindMessageButton(Control panel)

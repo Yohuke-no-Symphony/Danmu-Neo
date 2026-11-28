@@ -11,7 +11,7 @@ using Avalonia.VisualTree;
 namespace Yohuke.DanmuNeo.Views.Components;
 
 /// <summary>
-/// 在列表底部跟随新消息，向上翻阅时保留条目锚点。
+/// 跟随列表的最新消息边缘，翻阅历史时保留条目锚点。
 /// </summary>
 internal sealed class FeedScrollController : IDisposable
 {
@@ -31,6 +31,7 @@ internal sealed class FeedScrollController : IDisposable
     private bool isAnchorRealizationPending;
     private bool hasRequestedAnchorRealization;
     private bool isFollowingLatest = true;
+    private bool isNewestFirst;
     private bool isUserScrollPending;
     private bool isUpdatingScroll;
     private bool isDisposed;
@@ -55,9 +56,9 @@ internal sealed class FeedScrollController : IDisposable
     }
 
     /// <summary>
-    /// 切换监听集合；传入空集合时停止自动滚动。
+    /// 切换监听集合和最新消息方向，传入空集合时停止自动滚动。
     /// </summary>
-    public void Attach(INotifyCollectionChanged? collection)
+    public void Attach(INotifyCollectionChanged? collection, bool newestFirst = false)
     {
         ObjectDisposedException.ThrowIf(isDisposed, this);
 
@@ -67,6 +68,7 @@ internal sealed class FeedScrollController : IDisposable
         }
 
         items = collection;
+        isNewestFirst = newestFirst;
         InvalidatePendingScroll();
         isUserScrollPending = false;
         readingAnchors.Clear();
@@ -79,7 +81,7 @@ internal sealed class FeedScrollController : IDisposable
     }
 
     /// <summary>
-    /// 结束历史翻阅，回到底部并恢复新消息跟随。
+    /// 结束历史翻阅，回到最新消息并恢复跟随。
     /// </summary>
     public void ScrollToLatest()
     {
@@ -171,21 +173,13 @@ internal sealed class FeedScrollController : IDisposable
 
     private void OnScrollPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (items is null || isUpdatingScroll || sender is not ScrollViewer viewer)
+        if (isUpdatingScroll || sender is not ScrollViewer viewer)
         {
             return;
         }
 
-        if (e.Property == ScrollViewer.OffsetProperty)
-        {
-            if (!isUserScrollPending && !isScrollPending && isFollowingLatest && !IsAtLatest(viewer))
-            {
-                isFollowingLatest = false;
-                CaptureReadingAnchors(viewer);
-            }
-        }
-        else if (isFollowingLatest &&
-                 (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty))
+        if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty ||
+            (e.Property == ScrollViewer.OffsetProperty && !IsAtLatest(viewer)))
         {
             QueueScrollToLatest();
         }
@@ -241,16 +235,18 @@ internal sealed class FeedScrollController : IDisposable
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key is Key.PageUp or Key.PageDown or Key.Home or Key.End or Key.Up or Key.Down)
+        if (e.Key is not (Key.PageUp or Key.PageDown or Key.Home or Key.End or Key.Up or Key.Down))
         {
-            if (e.Route == RoutingStrategies.Tunnel)
-            {
-                BeginUserScroll();
-            }
-            else
-            {
-                CompleteUserScroll();
-            }
+            return;
+        }
+
+        if (e.Route == RoutingStrategies.Tunnel && !e.Handled)
+        {
+            BeginUserScroll();
+        }
+        else if (e.Route == RoutingStrategies.Bubble)
+        {
+            CompleteUserScroll();
         }
     }
 
@@ -276,9 +272,15 @@ internal sealed class FeedScrollController : IDisposable
 
     private void OnScrollbarScroll(object? sender, ScrollEventArgs e)
     {
-        var reachedLatest = sender is ScrollBar { Maximum: > 0 } scrollBar &&
-                            scrollBar.Maximum - scrollBar.Value <= LATEST_OFFSET_THRESHOLD;
-        if (items is not null && (e.ScrollEventType != ScrollEventType.EndScroll || reachedLatest))
+        if (items is null || sender is not ScrollBar scrollBar)
+        {
+            return;
+        }
+
+        var latest = isNewestFirst ? scrollBar.Minimum : scrollBar.Maximum;
+        var reachedLatest = scrollBar.Maximum > scrollBar.Minimum &&
+                            Math.Abs(scrollBar.Value - latest) <= LATEST_OFFSET_THRESHOLD;
+        if (e.ScrollEventType != ScrollEventType.EndScroll || reachedLatest)
         {
             BeginUserScroll();
             CompleteUserScroll(reachedLatest);
@@ -359,7 +361,7 @@ internal sealed class FeedScrollController : IDisposable
         }
 
         var (index, y) = FindReadingAnchor();
-        var offset = 0.0;
+        var offset = isNewestFirst ? viewer.ScrollBarMaximum.Y : 0;
         if (index >= 0)
         {
             if (itemsControl.ItemsPanelRoot is not { } panel ||
@@ -464,13 +466,24 @@ internal sealed class FeedScrollController : IDisposable
         return container.TranslatePoint(default, panel)?.Y - viewer.Offset.Y;
     }
 
-    private bool IsLastItemInView(ScrollViewer viewer)
+    private bool IsLatestItemInView(ScrollViewer viewer, int index)
     {
-        return itemsControl.ItemCount == 0 ||
-               itemsControl.ItemsPanelRoot is { } panel &&
-               itemsControl.ContainerFromIndex(itemsControl.ItemCount - 1) is { Bounds.Height: > 0 } last &&
-               GetViewportY(last, panel, viewer) is { } y &&
-               y + last.Bounds.Height > 0 && y + last.Bounds.Height <= viewer.Viewport.Height + LATEST_OFFSET_THRESHOLD;
+        if (itemsControl.ItemCount == 0)
+        {
+            return true;
+        }
+
+        if (itemsControl.ItemsPanelRoot is not { } panel ||
+            itemsControl.ContainerFromIndex(index) is not { Bounds.Height: > 0 } latest ||
+            GetViewportY(latest, panel, viewer) is not { } top)
+        {
+            return false;
+        }
+
+        var bottom = top + latest.Bounds.Height;
+        return bottom > 0 && (isNewestFirst
+            ? top >= -LATEST_OFFSET_THRESHOLD && top < viewer.Viewport.Height
+            : bottom <= viewer.Viewport.Height + LATEST_OFFSET_THRESHOLD);
     }
 
     private static bool CanPosition(ScrollViewer viewer)
@@ -483,9 +496,14 @@ internal sealed class FeedScrollController : IDisposable
         viewer.SetCurrentValue(ScrollViewer.OffsetProperty, viewer.Offset.WithY(offset));
     }
 
-    private static bool IsAtLatest(ScrollViewer viewer)
+    private double GetLatestOffset(ScrollViewer viewer)
     {
-        return viewer.ScrollBarMaximum.Y - viewer.Offset.Y <= LATEST_OFFSET_THRESHOLD;
+        return isNewestFirst ? 0 : viewer.ScrollBarMaximum.Y;
+    }
+
+    private bool IsAtLatest(ScrollViewer viewer)
+    {
+        return Math.Abs(GetLatestOffset(viewer) - viewer.Offset.Y) <= LATEST_OFFSET_THRESHOLD;
     }
 
     private void ResetToLatest()
@@ -509,7 +527,8 @@ internal sealed class FeedScrollController : IDisposable
 
     private void QueueScrollToLatest(bool afterInput = false)
     {
-        if (isScrollPending || !isFollowingLatest || items is null || scrollViewer is not { } viewer)
+        if (isScrollPending || isUserScrollPending || !isFollowingLatest || items is null ||
+            scrollViewer is not { } viewer)
         {
             return;
         }
@@ -544,10 +563,10 @@ internal sealed class FeedScrollController : IDisposable
                 for (var attempt = 0; attempt < attempts && requestedSession == session && !isDisposed && items is not null;
                      attempt++)
                 {
-                    if (itemsControl.ItemCount > 0 &&
-                        itemsControl.ContainerFromIndex(itemsControl.ItemCount - 1) is null)
+                    var index = isNewestFirst ? 0 : itemsControl.ItemCount - 1;
+                    if (itemsControl.ItemCount > 0 && itemsControl.ContainerFromIndex(index) is null)
                     {
-                        itemsControl.ScrollIntoView(itemsControl.ItemCount - 1);
+                        itemsControl.ScrollIntoView(index);
                         viewer.UpdateLayout();
                         if (requestedSession != session)
                         {
@@ -555,9 +574,9 @@ internal sealed class FeedScrollController : IDisposable
                         }
                     }
 
-                    SetVerticalOffset(viewer, viewer.ScrollBarMaximum.Y);
+                    SetVerticalOffset(viewer, GetLatestOffset(viewer));
                     viewer.UpdateLayout();
-                    if (itemsControl is ListBox || IsAtLatest(viewer) && IsLastItemInView(viewer))
+                    if (itemsControl is ListBox || IsAtLatest(viewer) && IsLatestItemInView(viewer, index))
                     {
                         break;
                     }
