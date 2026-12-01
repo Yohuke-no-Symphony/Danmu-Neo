@@ -1,6 +1,7 @@
 using Yohuke.DanmuCore.Models.Accounts;
 using Yohuke.DanmuCore.Services;
 using Yohuke.DanmuCore.Apis;
+using Yohuke.DanmuCore.Apis.Models.Bilibili;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Yohuke.DanmuNeo.Apis;
@@ -165,6 +166,35 @@ public class LiveRoomHistoryTests
         settings.ArchiveReceivedDanmu = true;
         room.RefreshDanmuArchiving();
         Assert.Equal(2, archive.Sessions.Count);
+    }
+
+    /// <summary>同一购买的通知只展示和归档一次，同一秒的独立购买分别保留。</summary>
+    [AvaloniaFact]
+    public void GuardPurchasesShareDeduplicationBetweenFeedAndArchive()
+    {
+        var socket = new FakeLiveDanmuSocket { KeepRunning = true };
+        var archive = new RecordingDanmuArchiveService();
+        using var room = CreateRoom(socket, new ControlledDanmuHistoryService(),
+            () => new() { Id = "account", Cookie = "fake" }, archive: archive);
+        room.StartListening();
+
+        socket.EmitGuardPurchase(Purchase("buy", "first-purchase"));
+        socket.EmitGuardPurchase(Purchase("toast", "first-purchase"));
+        socket.EmitGuardPurchase(Purchase("renewal", "second-purchase"));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new[] { "buy", "renewal" }, room.SuperChats.Select(item => item.MessageId));
+        Assert.Equal(2, archive.Entries.Count);
+        Assert.All(archive.Entries, entry => Assert.Equal("舰长 ×1", entry.Content));
+
+        static BilibiliGuardPurchaseMessage Purchase(string messageId, string purchaseIdentity)
+        {
+            return new()
+            {
+                RoomId = "100", Uid = 42, UserName = "用户", GuardLevel = 3, Timestamp = 1800000000, Quantity = 1,
+                MessageId = messageId, PurchaseIdentity = purchaseIdentity
+            };
+        }
     }
 
     private static LiveRoomTabViewModel CreateRoom(FakeLiveDanmuSocket socket,

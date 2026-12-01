@@ -612,29 +612,29 @@ public partial class LiveRoomTabViewModel
         var receivedAt = DateTimeOffset.Now;
         Dispatcher.UIThread.Post(() =>
         {
-            if (context is not null && ReferenceEquals(sender, context.Socket) && IsCurrentReception(context))
+            if (context is not null && ReferenceEquals(sender, context.Socket) && IsCurrentReception(context) &&
+                AddGuardPurchase(message))
             {
                 ArchiveReceived(context, new("上舰", message.Uid.ToString(CultureInfo.InvariantCulture), message.UserName,
                     $"{message.GuardLevelName} ×{message.Quantity}", receivedAt, message.Timestamp));
-                AddGuardPurchase(message);
             }
         });
     }
 
-    internal void AddGuardPurchase(BilibiliGuardPurchaseMessage message)
+    internal bool AddGuardPurchase(BilibiliGuardPurchaseMessage message)
     {
         if (message.GuardLevel is not (1 or 2 or 3) || message.Uid <= 0)
         {
-            return;
+            return false;
         }
 
-        var identity = message.Identity;
+        var identity = string.IsNullOrWhiteSpace(message.PurchaseIdentity) ? message.Identity : message.PurchaseIdentity;
 
         if (!string.IsNullOrWhiteSpace(identity))
         {
             if (!recentGuardPurchaseIdentities.Add(identity))
             {
-                return;
+                return false;
             }
 
             recentGuardPurchaseIdentityOrder.Enqueue(identity);
@@ -656,6 +656,7 @@ public partial class LiveRoomTabViewModel
             BorderColor = GuardPurchaseStyleService.GetBorderColor(message.GuardLevel)
         });
         Trim(SuperChats, 100, oldestFirst: true);
+        return true;
     }
 
     private static Color CreateSuperChatBorderColor(string colorText)
