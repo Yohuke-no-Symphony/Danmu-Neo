@@ -184,7 +184,7 @@ public class WorkbenchTitleBarTests
             var nameBounds = GetBounds(applicationTitle, main);
             Assert.DoesNotContain(title.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.Text == name || text.Text == "默认工作区");
-            Assert.Equal(SystemDecorations.Full, main.SystemDecorations);
+            Assert.Equal(WindowDecorations.Full, main.WindowDecorations);
             Assert.Equal(42, titleBounds.Height);
             Assert.InRange(menuBounds.Top, titleBounds.Top, titleBounds.Bottom);
             Assert.InRange(menuBounds.Bottom, titleBounds.Top, titleBounds.Bottom);

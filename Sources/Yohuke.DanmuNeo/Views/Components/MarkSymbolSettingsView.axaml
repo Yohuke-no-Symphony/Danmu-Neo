@@ -42,7 +42,7 @@
                                         <StackPanel Grid.Column="1"
                                                     Spacing="2">
                                             <TextBox Text="{Binding Name}"
-                                                     Watermark="{Loc Key=UI.MarkSymbolSettingsView.GroupName}"/>
+                                                     PlaceholderText="{Loc Key=UI.MarkSymbolSettingsView.GroupName}"/>
                                         </StackPanel>
 	                                        <Button Grid.Column="2"
 	                                                Classes="iconButton"
@@ -74,28 +74,28 @@
                                         <StackPanel Spacing="4">
                                             <TextBlock Text="{Loc Key=UI.MarkSymbolSettingsView.TranslationPrefixHint}"
                                                        Classes="muted"/>
-                                            <TextBox Watermark="{Loc Key=UI.MarkSymbolSettingsView.TranslationPrefix}"
+                                            <TextBox PlaceholderText="{Loc Key=UI.MarkSymbolSettingsView.TranslationPrefix}"
                                                      Text="{Binding TranslateOpenMark}"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1"
                                                     Spacing="4">
                                             <TextBlock Text="{Loc Key=UI.MarkSymbolSettingsView.TranslationSuffixHint}"
                                                        Classes="muted"/>
-                                            <TextBox Watermark="{Loc Key=UI.MarkSymbolSettingsView.TranslationSuffix}"
+                                            <TextBox PlaceholderText="{Loc Key=UI.MarkSymbolSettingsView.TranslationSuffix}"
                                                      Text="{Binding TranslateCloseMark}"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2"
                                                     Spacing="4">
                                             <TextBlock Text="{Loc Key=UI.MarkSymbolSettingsView.LyricPrefixHint}"
                                                        Classes="muted"/>
-                                            <TextBox Watermark="{Loc Key=UI.MarkSymbolSettingsView.LyricPrefix}"
+                                            <TextBox PlaceholderText="{Loc Key=UI.MarkSymbolSettingsView.LyricPrefix}"
                                                      Text="{Binding LyricOpenMark}"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="3"
                                                     Spacing="4">
                                             <TextBlock Text="{Loc Key=UI.MarkSymbolSettingsView.LyricSuffixHint}"
                                                        Classes="muted"/>
-                                            <TextBox Watermark="{Loc Key=UI.MarkSymbolSettingsView.LyricSuffix}"
+                                            <TextBox PlaceholderText="{Loc Key=UI.MarkSymbolSettingsView.LyricSuffix}"
                                                      Text="{Binding LyricCloseMark}"/>
                                         </StackPanel>
                                     </Grid>

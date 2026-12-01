@@ -132,7 +132,7 @@
                         <TextBlock Text="{Loc Key=Captures.Note}" Classes="muted" />
                         <TextBox x:Name="NoteEditor" IsEnabled="{Binding HasSelectedCapture}"
                                  Text="{Binding SelectedCapture.Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 Watermark="{Loc Key=Captures.NoteHint}" AcceptsReturn="True" TextWrapping="Wrap"
+                                 PlaceholderText="{Loc Key=Captures.NoteHint}" AcceptsReturn="True" TextWrapping="Wrap"
                                  MinHeight="80" MaxLength="10000" />
                     </StackPanel>
                 </ScrollViewer>

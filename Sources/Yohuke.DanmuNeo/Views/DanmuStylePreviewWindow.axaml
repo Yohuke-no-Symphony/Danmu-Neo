@@ -208,14 +208,14 @@
                             <TextBlock Text="{Loc Key=UI.DanmuStylePreviewWindow.UserName}"
                                        Classes="muted" />
                             <TextBox Text="{Binding UserName}"
-                                     Watermark="{Loc Key=UI.DanmuStylePreviewWindow.UserNameWatermark}" />
+                                     PlaceholderText="{Loc Key=UI.DanmuStylePreviewWindow.UserNameWatermark}" />
                         </StackPanel>
 
                         <StackPanel Spacing="5">
                             <TextBlock Text="{Loc Key=UI.DanmuStylePreviewWindow.Content}"
                                        Classes="muted" />
                             <TextBox Text="{Binding Content}"
-                                     Watermark="{Loc Key=UI.DanmuStylePreviewWindow.ContentWatermark}"
+                                     PlaceholderText="{Loc Key=UI.DanmuStylePreviewWindow.ContentWatermark}"
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      MinHeight="92" />
@@ -225,7 +225,7 @@
                             <TextBlock Text="{Loc Key=UI.DanmuStylePreviewWindow.OptionalDanmuStatus}"
                                        Classes="muted" />
                             <TextBox Text="{Binding DanmuStatus}"
-                                     Watermark="{Loc Key=UI.DanmuStylePreviewWindow.StatusWatermark}" />
+                                     PlaceholderText="{Loc Key=UI.DanmuStylePreviewWindow.StatusWatermark}" />
                         </StackPanel>
 
                         <Grid ColumnDefinitions="*,120"
@@ -234,7 +234,7 @@
                                 <TextBlock Text="{Loc Key=UI.DanmuStylePreviewWindow.OptionalMedalName}"
                                            Classes="muted" />
                                 <TextBox Text="{Binding MedalName}"
-                                         Watermark="{Loc Key=UI.DanmuStylePreviewWindow.MedalWatermark}" />
+                                         PlaceholderText="{Loc Key=UI.DanmuStylePreviewWindow.MedalWatermark}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1"
                                         Spacing="5">
@@ -303,7 +303,7 @@
                                     <TextBlock Text="{Loc Key=UI.DanmuStylePreviewWindow.BorderColor}"
                                                Classes="muted" />
                                     <TextBox Text="{Binding SuperChatColorText}"
-                                             Watermark="#3171D2" />
+                                             PlaceholderText="#3171D2" />
                                 </StackPanel>
                                 <Button Classes="primaryButton"
                                         Content="{Loc Key=UI.DanmuStylePreviewWindow.AddSuperChat}"

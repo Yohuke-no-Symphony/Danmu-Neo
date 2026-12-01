@@ -233,7 +233,7 @@ public class LyricViewLayoutTests
                 Assert.NotNull(dialog);
                 UpdateLayout(dialog);
                 var title = dialog.GetVisualDescendants().OfType<TextBox>()
-                    .Single(control => Equals(control.Watermark, "歌曲名"));
+                    .Single(control => Equals(control.PlaceholderText, "歌曲名"));
                 title.Text = "更新的歌名";
                 var save = dialog.GetVisualDescendants().OfType<Button>()
                     .Single(control => Equals(control.Content, "保存"));
@@ -375,7 +375,7 @@ public class LyricViewLayoutTests
         {
             Width = width * scale,
             Height = 500 * scale,
-            SystemDecorations = SystemDecorations.None,
+            WindowDecorations = WindowDecorations.None,
             DataContext = context.ViewModel,
             Content = new LayoutTransformControl
             {

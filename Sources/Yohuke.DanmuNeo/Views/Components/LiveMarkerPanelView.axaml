@@ -181,7 +181,7 @@
                     </ComboBox>
                     <TextBox x:Name="MarkerInput" Grid.Column="3" Classes="markerInput"
                              Text="{Binding DraftText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             Watermark="{Loc Key=LiveMarker.InputHint}"
+                             PlaceholderText="{Loc Key=LiveMarker.InputHint}"
                              AutomationProperties.Name="{Loc Key=LiveMarker.Message}"
                              KeyDown="Input_OnKeyDown" />
                     <Button x:Name="MarkerAddButton" Grid.Column="4" Classes="iconButton primaryButton"

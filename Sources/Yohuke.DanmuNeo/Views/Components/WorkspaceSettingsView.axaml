@@ -14,7 +14,7 @@
                       ColumnSpacing="8">
                     <TextBox x:Name="WorkspaceNameInput"
                              Text="{Binding SelectedWorkspace.Name}"
-                             Watermark="{Loc Key=UI.WorkspaceSettingsView.WorkspaceName}" />
+                             PlaceholderText="{Loc Key=UI.WorkspaceSettingsView.WorkspaceName}" />
                     <Button Grid.Column="1"
                             ToolTip.Tip="{Loc Key=UI.WorkspaceSettingsView.ExportShare}"
                             Classes="iconButton"
@@ -96,15 +96,15 @@
                                   ColumnSpacing="8"
                                   Margin="0,4">
                                 <TextBox Text="{Binding RoomName, UpdateSourceTrigger=PropertyChanged}"
-                                         Watermark="{Loc Key=UI.WorkspaceSettingsView.RoomName}"
+                                         PlaceholderText="{Loc Key=UI.WorkspaceSettingsView.RoomName}"
                                          LostFocus="RoomInfo_OnLostFocus" />
                                 <TextBox Grid.Column="1"
                                          Text="{Binding RoomId, UpdateSourceTrigger=PropertyChanged}"
-                                         Watermark="{Loc Key=UI.WorkspaceSettingsView.RoomId}"
+                                         PlaceholderText="{Loc Key=UI.WorkspaceSettingsView.RoomId}"
                                          LostFocus="RoomInfo_OnLostFocus" />
                                 <TextBox Grid.Column="2"
                                          Text="{Binding OwnerUid, UpdateSourceTrigger=PropertyChanged}"
-                                         Watermark="{Loc Key=UI.WorkspaceSettingsView.StreamerUid}"
+                                         PlaceholderText="{Loc Key=UI.WorkspaceSettingsView.StreamerUid}"
                                          LostFocus="RoomInfo_OnLostFocus" />
                                 <Button Grid.Column="3"
                                         ToolTip.Tip="{Loc Key=UI.WorkspaceSettingsView.DeleteRoom}"

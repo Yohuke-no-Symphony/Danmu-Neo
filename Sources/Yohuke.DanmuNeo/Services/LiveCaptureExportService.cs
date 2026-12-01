@@ -120,7 +120,7 @@ public sealed class LiveCaptureExportService(ILiveCaptureStore store) : ILiveCap
         using var target = new RenderTargetBitmap(new(width, height), new(96, 96));
         target.Render(visual);
         using var output = new MemoryStream();
-        target.Save(output);
+        target.Save(output, PngBitmapEncoderOptions.Default);
         return output.ToArray();
     }
 }

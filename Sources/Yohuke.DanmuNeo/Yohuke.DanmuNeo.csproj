@@ -22,20 +22,20 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="11.3.13" />
-        <PackageReference Include="Avalonia.Controls.WebView" Version="11.4.0" />
-        <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
-        <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
-        <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />
-        <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.13" />
+        <PackageReference Include="Avalonia" Version="12.1.6" />
+        <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
+        <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+        <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
             <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
             <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
         </PackageReference>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.1" />
-        <PackageReference Include="Dock.Avalonia" Version="11.3.12.1" />
-        <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="11.3.12.1" />
-        <PackageReference Include="Dock.Model.Mvvm" Version="11.3.12.1" />
+        <PackageReference Include="Dock.Avalonia" Version="12.1.5" />
+        <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.5" />
+        <PackageReference Include="Dock.Model.Mvvm" Version="12.1.5" />
         <PackageReference Include="Lucide.Avalonia" Version="0.2.0" />
         <PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />

@@ -92,7 +92,7 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Loc Key=UI.GlobalSettingsView.SendInterval}"
                                    Classes="muted"/>
-                        <TextBox Watermark="{Loc Key=UI.GlobalSettingsView.SendInterval}"
+                        <TextBox PlaceholderText="{Loc Key=UI.GlobalSettingsView.SendInterval}"
                                  Text="{Binding Settings.SendIntervalMs}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1"
@@ -100,7 +100,7 @@
                         <TextBlock Text="{Loc Key=UI.GlobalSettingsView.TimeoutSeconds}"
                                    Classes="muted"/>
                         <TextBox x:Name="TimeoutSecondsInput"
-                                 Watermark="{Loc Key=UI.GlobalSettingsView.TimeoutSeconds}"
+                                 PlaceholderText="{Loc Key=UI.GlobalSettingsView.TimeoutSeconds}"
                                  Text="{Binding Settings.TimeoutSeconds}"/>
                     </StackPanel>
                 </Grid>
@@ -123,14 +123,14 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Loc Key=UI.GlobalSettingsView.FeedInsertPrefix}"
                                    Classes="muted"/>
-                        <TextBox Watermark="{Loc Key=UI.GlobalSettingsView.FeedInsertPrefix}"
+                        <TextBox PlaceholderText="{Loc Key=UI.GlobalSettingsView.FeedInsertPrefix}"
                                  Text="{Binding Settings.DanmuInsertOpenMark}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1"
                                 Spacing="4">
                         <TextBlock Text="{Loc Key=UI.GlobalSettingsView.FeedInsertSuffix}"
                                    Classes="muted"/>
-                        <TextBox Watermark="{Loc Key=UI.GlobalSettingsView.FeedInsertSuffix}"
+                        <TextBox PlaceholderText="{Loc Key=UI.GlobalSettingsView.FeedInsertSuffix}"
                                  Text="{Binding Settings.DanmuInsertCloseMark}"/>
                     </StackPanel>
                 </Grid>

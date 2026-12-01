@@ -104,7 +104,7 @@ internal sealed partial class WorkbenchAuxiliaryCoordinator : IDisposable
             var name = new TextBox();
             var error = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
             var save = new Button { HorizontalAlignment = HorizontalAlignment.Right };
-            bindings.Bind(name, TextBox.WatermarkProperty, "Layout.NamePlaceholder");
+            bindings.Bind(name, TextBox.PlaceholderTextProperty, "Layout.NamePlaceholder");
             bindings.Bind(save, ContentControl.ContentProperty, "Window.Save");
             save.Click += (_, _) =>
             {
@@ -139,7 +139,7 @@ internal sealed partial class WorkbenchAuxiliaryCoordinator : IDisposable
             var rename = new Button();
             var delete = new Button();
             var heading = new TextBlock { FontSize = 20 };
-            bindings.Bind(name, TextBox.WatermarkProperty, "Layout.NewNamePlaceholder");
+            bindings.Bind(name, TextBox.PlaceholderTextProperty, "Layout.NewNamePlaceholder");
             bindings.Bind(rename, ContentControl.ContentProperty, "Layout.Rename");
             bindings.Bind(delete, ContentControl.ContentProperty, "Window.Delete");
             bindings.Bind(heading, TextBlock.TextProperty, "Layout.CustomLayouts");

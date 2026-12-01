@@ -2,7 +2,9 @@ using Yohuke.DanmuNeo.I18n;
 using Yohuke.DanmuNeo.Views.Components;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Presenters;
+using Avalonia.Input;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Platform;
@@ -11,6 +13,8 @@ namespace Yohuke.DanmuNeo.Windowing;
 
 internal static class WindowChrome
 {
+    internal const string WINDOWS_CAPTION_CLASS = "windows-caption";
+
     internal static WindowTitleBar AttachFrame(Window window, Control? rightContent = null)
     {
         var titleBar = new WindowTitleBar { RightContent = rightContent };
@@ -34,7 +38,6 @@ internal static class WindowChrome
             }
         };
         window.ExtendClientAreaToDecorationsHint = true;
-        window.ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.PreferSystemChrome;
         window.ExtendClientAreaTitleBarHeightHint = titleBar.Height;
         var chrome = Attach(window, titleBar);
         window.Closed += OnClosed;
@@ -50,10 +53,10 @@ internal static class WindowChrome
 
     internal static IWindowChrome Attach(Window window, IWindowTitleBar titleBar)
     {
-        window.SystemDecorations = SystemDecorations.Full;
+        window.WindowDecorations = WindowDecorations.Full;
         if (OperatingSystem.IsWindows() && window.TryGetPlatformHandle() is { HandleDescriptor: "HWND" })
         {
-            return new WindowsWindowChrome(window, titleBar, (Control)window.Content!);
+            return new WindowsWindowChrome(window, titleBar);
         }
 
         if (OperatingSystem.IsMacOS() && window.TryGetPlatformHandle() is IPlatformHandle { HandleDescriptor: "NSWindow", Handle: not 0 })
@@ -62,6 +65,15 @@ internal static class WindowChrome
         }
 
         return new ManagedWindowChrome(window);
+    }
+
+    internal static void ConfigureWindowsTitleBar(Window window, IWindowTitleBar titleBar)
+    {
+        window.Classes.Add(WINDOWS_CAPTION_CLASS);
+        window.WindowDecorations = WindowDecorations.Full;
+        window.ExtendClientAreaToDecorationsHint = true;
+        window.ExtendClientAreaTitleBarHeightHint = titleBar.View.Height;
+        WindowDecorationProperties.SetElementRole(titleBar.View, WindowDecorationsElementRole.TitleBar);
     }
 
     internal static void ValidateClientSize(Size size)

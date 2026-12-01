@@ -7,7 +7,6 @@
         x:CompileBindings="True"
         Width="1280" Height="820" MinWidth="720" MinHeight="480"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaChromeHints="PreferSystemChrome"
         ExtendClientAreaTitleBarHeightHint="{x:Static components:WindowTitleBar.DEFAULT_HEIGHT}"
         Icon="/Assets/favicon.ico"
         Title="{Binding WindowTitle}">

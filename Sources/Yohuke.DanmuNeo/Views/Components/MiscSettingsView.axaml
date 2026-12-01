@@ -60,7 +60,7 @@
                                 Spacing="4">
                         <TextBox Width="120"
                                  HorizontalAlignment="Left"
-                                 Watermark="10"
+                                 PlaceholderText="10"
                                  Text="{Binding Settings.BackupRetentionCount}"/>
                         <TextBlock Text="{Loc Key=UI.MiscSettingsView.BackupCountHint}"
                                    Classes="muted"

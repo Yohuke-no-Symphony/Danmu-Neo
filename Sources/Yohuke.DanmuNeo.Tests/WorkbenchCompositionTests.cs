@@ -45,8 +45,8 @@ public class WorkbenchCompositionTests
             var input = workbench.Panels.Composer.Input;
             var presenter = input.GetVisualDescendants().OfType<TextPresenter>().Single();
             var watermark = input.GetVisualDescendants().OfType<TextBlock>()
-                .Single(text => text.Name == "PART_Watermark");
-            Assert.Equal("输入同传内容", input.Watermark);
+                .Single(text => text.Name == "PART_Placeholder");
+            Assert.Equal("输入同传内容", input.PlaceholderText);
             Assert.True(watermark.IsEffectivelyVisible);
 
             presenter.PreeditText = "pinyin";

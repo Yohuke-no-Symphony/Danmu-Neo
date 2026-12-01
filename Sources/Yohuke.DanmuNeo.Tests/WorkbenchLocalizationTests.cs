@@ -87,7 +87,7 @@ public sealed class WorkbenchLocalizationTests
             Assert.Same(floating, Assert.Single(workbench.Layouts.FloatingWindows));
             Assert.Equal("Composer — DanmuNeo", floating.Title);
             Assert.Equal("Save Layout As", saveWindow.Title);
-            Assert.Equal("Layout name", name.Watermark);
+            Assert.Equal("Layout name", name.PlaceholderText);
             Assert.Equal("Save", save.Content);
             Assert.Equal("  默认  ", name.Text);
             Assert.Equal(Localization.Get("Layout.Validation.InvalidPresetName"), validationMessage.Text);

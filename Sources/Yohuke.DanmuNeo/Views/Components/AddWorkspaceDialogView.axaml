@@ -29,7 +29,7 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <TextBox Watermark="{Loc Key=UI.AddWorkspaceDialogView.Name}"
+                    <TextBox PlaceholderText="{Loc Key=UI.AddWorkspaceDialogView.Name}"
                              Text="{Binding NewWorkspaceName}"
                              IsVisible="{Binding IsAddingWorkspace}" />
 
@@ -39,7 +39,7 @@
                         <Grid ColumnDefinitions="*,Auto"
                               ColumnSpacing="8">
                             <TextBox x:Name="LiveRoomSearchTextBox"
-                                     Watermark="{Loc Key=UI.AddWorkspaceDialogView.SearchStreamer}"
+                                     PlaceholderText="{Loc Key=UI.AddWorkspaceDialogView.SearchStreamer}"
                                      Text="{Binding LiveRoomSearchText}"
                                      KeyDown="LiveRoomSearch_OnKeyDown" />
                             <Button Grid.Column="1"
@@ -127,17 +127,17 @@
                                 <TextBlock Text="{Loc Key=UI.AddWorkspaceDialogView.RoomName}"
                                            VerticalAlignment="Center" />
                                 <TextBox Grid.Column="1" x:Name="ManualRoomNameTextBox"
-                                         Watermark="{Loc Key=UI.AddWorkspaceDialogView.RoomName}"
+                                         PlaceholderText="{Loc Key=UI.AddWorkspaceDialogView.RoomName}"
                                          Text="{Binding NewRoomName}" />
                                 <TextBlock Grid.Row="1" Text="{Loc Key=UI.AddWorkspaceDialogView.RoomId}"
                                            VerticalAlignment="Center" />
                                 <TextBox Grid.Row="1" Grid.Column="1" x:Name="ManualRoomIdTextBox"
-                                         Watermark="{Loc Key=UI.AddWorkspaceDialogView.RoomId}"
+                                         PlaceholderText="{Loc Key=UI.AddWorkspaceDialogView.RoomId}"
                                          Text="{Binding NewRoomId}" />
                                 <TextBlock Grid.Row="2" Text="{Loc Key=UI.AddWorkspaceDialogView.OptionalStreamerUid}"
                                            VerticalAlignment="Center" />
                                 <TextBox Grid.Row="2" Grid.Column="1" x:Name="ManualRoomOwnerUidTextBox"
-                                         Watermark="{Loc Key=UI.AddWorkspaceDialogView.OptionalStreamerUid}"
+                                         PlaceholderText="{Loc Key=UI.AddWorkspaceDialogView.OptionalStreamerUid}"
                                          Text="{Binding NewRoomOwnerUid}" />
                             </Grid>
                         </StackPanel>

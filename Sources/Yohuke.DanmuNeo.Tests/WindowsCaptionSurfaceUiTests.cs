@@ -1,8 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using SkiaSharp;
 using Yohuke.DanmuNeo.Windowing;
@@ -10,129 +13,71 @@ using Yohuke.DanmuNeo.Windowing;
 namespace Yohuke.DanmuNeo.Tests;
 
 /// <summary>
-/// 验证原生窗口按钮透明区域的实际像素和宿主状态恢复。
+/// 验证 Windows 装饰与应用标题栏共用连续背景和独立的命中区域。
 /// </summary>
 public sealed class WindowsCaptionSurfaceUiTests
 {
     /// <summary>
-    /// 原生按钮区域透明，标题其余区域和业务内容保持不透明。
+    /// 各主题的系统按钮预留区和普通标题区域绘制相同的实色背景。
     /// </summary>
-    [AvaloniaFact]
-    public void NativeCaptionApertureLeavesZeroAlphaWhileTitleAndBodyStayOpaque()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CaptionAndTitleShareOneOpaqueSurface(bool dark)
     {
-        var window = CreateWindow();
-        try
+        var window = new Window
         {
-            window.Show();
-            FlushLayout(window);
-            using var surface = new WindowsCaptionSurface(window);
-            surface.Update(new(window.ClientSize.Width - 146, 0, 146, 40));
-
-            using var pixels = Render(window);
-            Assert.Equal(0, pixels.GetPixel(pixels.Width - 70, 20).Alpha);
-            Assert.Equal(255, pixels.GetPixel(20, 20).Alpha);
-            Assert.Equal(255, pixels.GetPixel(pixels.Width - 70, 80).Alpha);
-            Assert.Equal(new[] { WindowTransparencyLevel.Transparent }, window.TransparencyLevelHint);
-
-            surface.Update(default);
-            using var fullScreenPixels = Render(window);
-            Assert.Equal(255, fullScreenPixels.GetPixel(fullScreenPixels.Width - 70, 20).Alpha);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>
-    /// 按钮透明区域保留原裁剪，释放后恢复窗口策略。
-    /// </summary>
-    [AvaloniaFact]
-    public void NativeCaptionSurfacePreservesExistingClipAndRestoresHostPolicy()
-    {
-        var window = CreateWindow();
-        var originalClip = new RectangleGeometry(new Rect(10, 10, 370, 210));
-        window.Clip = originalClip;
-        var originalTransparency = window.TransparencyLevelHint;
-        try
-        {
-            window.Show();
-            FlushLayout(window);
-            using (var surface = new WindowsCaptionSurface(window))
-            {
-                surface.Update(new(254, 0, 146, 40));
-                using var pixels = Render(window);
-                Assert.Equal(0, pixels.GetPixel(5, 80).Alpha);
-                Assert.Equal(0, pixels.GetPixel(300, 20).Alpha);
-                Assert.Equal(255, pixels.GetPixel(100, 80).Alpha);
-            }
-
-            Assert.Same(originalClip, window.Clip);
-            Assert.Same(originalTransparency, window.TransparencyLevelHint);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>
-    /// 最大化补偿可随 DPI 和窗口状态变化，释放时恢复内容根边距。
-    /// </summary>
-    [AvaloniaFact]
-    public void FrameInsetsMoveContentWithoutChangingClientSize()
-    {
-        var window = CreateWindow();
-        var contentRoot = (Grid)window.Content!;
-        var originalMargin = new Thickness(1, 5, 2, 3);
-        var originalPadding = new Thickness(3, 7, 4, 6);
-        contentRoot.Margin = originalMargin;
-        window.Padding = originalPadding;
-        try
-        {
-            window.Show();
-            FlushLayout(window);
-            var titleBar = contentRoot.Children[0];
-            var titleTop = titleBar.TranslatePoint(default, window)!.Value.Y;
-            var clientSize = window.ClientSize;
-            using (var insets = new WindowContentInsets(contentRoot))
-            {
-                foreach (var top in new[] { 8.0, 8, 0, 12, 0, 8 })
-                {
-                    insets.Update(new(0, top, 0, 0));
-                    FlushLayout(window);
-
-                    Assert.Equal(titleTop + top, titleBar.TranslatePoint(default, window)!.Value.Y);
-                    Assert.Equal(clientSize, window.ClientSize);
-                    Assert.Equal(originalPadding, window.Padding);
-                }
-            }
-
-            FlushLayout(window);
-            Assert.Equal(originalMargin, contentRoot.Margin);
-            Assert.Equal(titleTop, titleBar.TranslatePoint(default, window)!.Value.Y);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    private static Window CreateWindow()
-    {
-        var content = new Grid { RowDefinitions = new("40,*") };
-        content.Children.Add(new Border { Background = Brushes.DarkSlateBlue });
-        var body = new Border { Background = Brushes.DarkSlateGray };
-        Grid.SetRow(body, 1);
-        content.Children.Add(body);
-        return new()
-        {
-            Width = 400,
+            Width = 450,
             Height = 240,
-            SizeToContent = SizeToContent.Manual,
-            Background = Brushes.DarkRed,
-            Content = content
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = new Border { Background = Brushes.DarkSlateGray }
         };
+        var action = new Button { Content = "置顶" };
+        var bar = WindowChrome.AttachFrame(window, action);
+        WindowChrome.ConfigureWindowsTitleBar(window, bar);
+        var transparency = window.TransparencyLevelHint;
+        try
+        {
+            window.Show();
+            bar.CaptionInsets = WindowsCaptionGeometry.GetInsets(WindowState.Normal, true, true, 1, default);
+            FlushLayout(window);
+
+            Assert.Null(window.Clip);
+            Assert.Same(transparency, window.TransparencyLevelHint);
+            Assert.NotNull(window.WindowDecorationsTheme);
+            Assert.Equal(WindowDecorations.Full, window.WindowDecorations);
+            Assert.True(window.ExtendClientAreaToDecorationsHint);
+            Assert.Equal(WindowDecorationsElementRole.TitleBar, WindowDecorationProperties.GetElementRole(bar));
+            Assert.Equal(WindowDecorationsElementRole.User, WindowDecorationProperties.GetElementRole(action));
+            Assert.True(action.TranslatePoint(new(action.Bounds.Width, 0), bar)!.Value.X <= bar.Bounds.Width - bar.CaptionInsets.Right);
+            using var pixels = Render(window);
+            var title = pixels.GetPixel(40, 15);
+            Assert.Equal(255, title.Alpha);
+            Assert.Equal(title, pixels.GetPixel(pixels.Width - 5, 15));
+            Assert.NotEqual(title, pixels.GetPixel(40, 100));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// DWM 实际按钮宽度随缩放换算；窗口能力与全屏状态决定测量失败时的预留。
+    /// </summary>
+    [Theory]
+    [InlineData(WindowState.Normal, true, true, 1.5, 207, 138)]
+    [InlineData(WindowState.Maximized, true, true, 1.25, 200, 160)]
+    [InlineData(WindowState.Normal, true, true, 1, 0, 138)]
+    [InlineData(WindowState.Normal, false, true, 1.5, 0, 92)]
+    [InlineData(WindowState.Normal, false, false, 2, 0, 46)]
+    [InlineData(WindowState.FullScreen, true, true, 1, 138, 0)]
+    public void CaptionReservationFollowsDpiAndVisibleButtons(WindowState state, bool minimize, bool maximize,
+        double scaling, int pixels, double expected)
+    {
+        var bounds = new WindowsRect { Left = 1200, Top = 0, Right = 1200 + pixels, Bottom = 30 };
+        Assert.Equal(new Thickness(0, 0, expected, 0),
+            WindowsCaptionGeometry.GetInsets(state, minimize, maximize, scaling, bounds));
     }
 
     private static void FlushLayout(Window window)
@@ -148,7 +93,7 @@ public sealed class WindowsCaptionSurfaceUiTests
             (int)Math.Ceiling(window.ClientSize.Height)), new(96, 96));
         target.Render(window);
         using var stream = new MemoryStream();
-        target.Save(stream);
+        target.Save(stream, PngBitmapEncoderOptions.Default);
         stream.Position = 0;
         return SKBitmap.Decode(stream);
     }

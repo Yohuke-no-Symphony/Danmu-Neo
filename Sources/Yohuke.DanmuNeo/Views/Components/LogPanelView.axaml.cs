@@ -1,3 +1,4 @@
+using Avalonia.Input.Platform;
 using Yohuke.DanmuNeo.I18n;
 using Avalonia;
 using Avalonia.Controls;

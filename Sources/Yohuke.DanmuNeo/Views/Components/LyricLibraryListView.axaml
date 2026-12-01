@@ -16,7 +16,7 @@
     </UserControl.Styles>
     <Grid RowDefinitions="Auto,*"
           RowSpacing="10">
-        <TextBox Watermark="{Loc Key=UI.LyricLibraryListView.SearchWatermark}"
+        <TextBox PlaceholderText="{Loc Key=UI.LyricLibraryListView.SearchWatermark}"
                  MinWidth="0"
                  AutomationProperties.Name="{Loc Key=UI.LyricLibraryListView.SearchKeywords}"
                  Text="{Binding LyricLibrarySearchText}"/>

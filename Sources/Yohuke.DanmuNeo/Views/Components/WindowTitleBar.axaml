@@ -8,11 +8,11 @@
              x:CompileBindings="True">
     <Border x:Name="TitleBarSurface"
             Padding="{Binding CaptionInsets, ElementName=Root}"
-            Background="{DynamicResource AppTitleBarBrush}">
+            Background="{DynamicResource AppTitleBarBrush}"
+            PointerPressed="TitleBar_OnPointerPressed">
         <Grid Classes="titleBar"
               ColumnDefinitions="*,Auto"
-              ClipToBounds="True"
-              PointerPressed="TitleBar_OnPointerPressed">
+              ClipToBounds="True">
             <TextBlock x:Name="TitleText"
                        Text="{Binding Title, ElementName=Root}"
                        IsVisible="{Binding !HeaderContent, ElementName=Root}"

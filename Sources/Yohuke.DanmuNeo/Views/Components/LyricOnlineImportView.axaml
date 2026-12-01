@@ -87,7 +87,7 @@
                 <TextBox x:Name="MusicLyricSearchTextBox"
                          MinWidth="0"
                          MinHeight="36"
-                         Watermark="{Loc Key=UI.LyricOnlineImportView.SearchWatermark}"
+                         PlaceholderText="{Loc Key=UI.LyricOnlineImportView.SearchWatermark}"
                          AutomationProperties.Name="{Loc Key=UI.LyricOnlineImportView.SearchKeywords}"
                          Text="{Binding MusicLyricSearchText}"
                          KeyDown="MusicLyricSearch_OnKeyDown"/>

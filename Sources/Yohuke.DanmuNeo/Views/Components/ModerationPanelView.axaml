@@ -68,7 +68,7 @@
                              MinWidth="0"
                              HorizontalAlignment="Stretch"
                              Text="{Binding SearchKeyword, Mode=TwoWay}"
-                             Watermark="{Loc Key=Moderation.SearchHint}"
+                             PlaceholderText="{Loc Key=Moderation.SearchHint}"
                              KeyDown="Search_OnKeyDown" />
                     <Button Name="ModerationFindUser" Grid.Column="1" Classes="iconButton"
                             Command="{Binding SearchUsersCommand}"

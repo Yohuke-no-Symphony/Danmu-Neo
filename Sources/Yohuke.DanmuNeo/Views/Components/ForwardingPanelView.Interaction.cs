@@ -135,7 +135,7 @@ public partial class ForwardingPanelView
         if (!isDragging)
         {
             var movement = e.GetPosition(this) - gestureStart;
-            var tolerance = TopLevel.GetTopLevel(this)!.PlatformSettings!.GetTapSize(e.Pointer.Type);
+            var tolerance = this.GetPlatformSettings()!.GetTapSize(e.Pointer.Type);
 
             if (Math.Abs(movement.X) <= tolerance.Width && Math.Abs(movement.Y) <= tolerance.Height)
             {

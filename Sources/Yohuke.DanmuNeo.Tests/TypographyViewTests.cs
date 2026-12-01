@@ -9,7 +9,6 @@ using Avalonia.Styling;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Xunit.Abstractions;
 
 namespace Yohuke.DanmuNeo.Tests;
 

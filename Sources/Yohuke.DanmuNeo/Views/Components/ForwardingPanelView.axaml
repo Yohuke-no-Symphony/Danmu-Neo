@@ -123,7 +123,7 @@
                                         </Grid>
                                         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="6">
                                             <TextBox x:Name="ForwardUidInput" Classes="forwardInput"
-                                                     Watermark="{Loc Key=UI.ForwardingPanelView.SenderUid}" Text="{Binding SenderUid}"
+                                                     PlaceholderText="{Loc Key=UI.ForwardingPanelView.SenderUid}" Text="{Binding SenderUid}"
                                                      AutomationProperties.Name="{Loc Key=UI.ForwardingPanelView.ForwardSenderUid}" SizeChanged="ForwardUidInput_OnSizeChanged">
                                                 <TextBox.InnerRightContent>
                                                     <Border x:Name="ForwardUserNameBadge" Classes="forwardUserNameBadge" MaxWidth="100"
@@ -137,7 +137,7 @@
                                                 </TextBox.InnerRightContent>
                                             </TextBox>
                                             <TextBox x:Name="ForwardPatternInput" Grid.Column="1" Classes="forwardInput"
-                                                     Watermark="{Loc Key=UI.ForwardingPanelView.ContentPattern}" Text="{Binding ContentPattern}"
+                                                     PlaceholderText="{Loc Key=UI.ForwardingPanelView.ContentPattern}" Text="{Binding ContentPattern}"
                                                      ToolTip.Tip="{Loc Key=UI.ForwardingPanelView.ContentPatternHint}" AutomationProperties.Name="{Loc Key=UI.ForwardingPanelView.ForwardContentPattern}" />
                                         </Grid>
                                         <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="6">

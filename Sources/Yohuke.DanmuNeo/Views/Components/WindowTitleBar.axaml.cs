@@ -118,6 +118,7 @@ public partial class WindowTitleBar : UserControl, IWindowTitleBar
     private void TitleBar_OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (TopLevel.GetTopLevel(this) is not Window window ||
+            window.Classes.Contains(WindowChrome.WINDOWS_CAPTION_CLASS) ||
             !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || !IsDragRegion(e.GetPosition(window)))
         {
             return;

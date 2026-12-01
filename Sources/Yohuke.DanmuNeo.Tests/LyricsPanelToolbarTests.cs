@@ -270,7 +270,7 @@ public class LyricsPanelToolbarTests
         {
             Width = width * scale,
             Height = 360 * scale,
-            SystemDecorations = SystemDecorations.None,
+            WindowDecorations = WindowDecorations.None,
             RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
             Content = new LayoutTransformControl
             {

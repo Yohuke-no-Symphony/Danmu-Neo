@@ -71,7 +71,7 @@
                                                  Height="{StaticResource WorkbenchControlHeight}"
                                                  VerticalAlignment="Center"
                                                  Text="{Binding Account.Name, Mode=TwoWay}"
-                                                 Watermark="{Loc Key=UI.AccountSettingsView.AccountName}" />
+                                                 PlaceholderText="{Loc Key=UI.AccountSettingsView.AccountName}" />
                                     </Grid>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                                 VerticalAlignment="Center">

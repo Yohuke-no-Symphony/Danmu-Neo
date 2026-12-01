@@ -7,7 +7,7 @@ internal class AttachedDialogWindow : Window
 {
     public AttachedDialogWindow()
     {
-        SystemDecorations = SystemDecorations.None;
+        WindowDecorations = WindowDecorations.None;
         ShowInTaskbar = false;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.Manual;

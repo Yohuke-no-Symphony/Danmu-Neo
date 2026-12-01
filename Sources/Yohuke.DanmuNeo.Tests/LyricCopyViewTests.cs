@@ -163,7 +163,7 @@ public class LyricCopyViewTests
         using var context = new LiveRoomFeedViewTestContext();
         var view = CreateView(context);
         var window = CreateWindow(context, view);
-        var hotkeys = window.PlatformSettings!.HotkeyConfiguration;
+        var hotkeys = window.GetPlatformSettings()!.HotkeyConfiguration;
         var originalCopy = hotkeys.Copy;
         hotkeys.Copy = [new(Key.C, modifiers)];
         var originalPaste = hotkeys.Paste;

@@ -187,7 +187,7 @@ public class DanmuStylePreviewWindowTests
             window.Show(owner);
             window.Activate();
             PumpLayout(window);
-            var input = window.GetVisualDescendants().OfType<TextBox>().Single(control => control.Watermark is "测试用户");
+            var input = window.GetVisualDescendants().OfType<TextBox>().Single(control => control.PlaceholderText is "测试用户");
             input.Focus();
             Assert.True(input.IsFocused, "按键之前应聚焦编辑框");
             window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
@@ -225,7 +225,7 @@ public class DanmuStylePreviewWindowTests
         try
         {
             ShowWindow(window);
-            var input = window.GetVisualDescendants().OfType<TextBox>().Single(control => control.Watermark is "测试用户");
+            var input = window.GetVisualDescendants().OfType<TextBox>().Single(control => control.PlaceholderText is "测试用户");
             input.Focus();
             window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
             window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.None);

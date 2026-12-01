@@ -40,14 +40,14 @@
                                         <TextBlock Text="{Loc Key=UI.ShieldReplacementSettingsView.MatchText}"
                                                    Classes="muted"/>
                                         <TextBox Text="{Binding SourceText, UpdateSourceTrigger=PropertyChanged}"
-                                                 Watermark="{Loc Key=UI.ShieldReplacementSettingsView.MatchWatermark}"/>
+                                                 PlaceholderText="{Loc Key=UI.ShieldReplacementSettingsView.MatchWatermark}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1"
                                                 Spacing="4">
                                         <TextBlock Text="{Loc Key=UI.ShieldReplacementSettingsView.ReplacementText}"
                                                    Classes="muted"/>
                                         <TextBox Text="{Binding ReplacementText, UpdateSourceTrigger=PropertyChanged}"
-                                                 Watermark="{Loc Key=UI.ShieldReplacementSettingsView.ReplacementWatermark}"/>
+                                                 PlaceholderText="{Loc Key=UI.ShieldReplacementSettingsView.ReplacementWatermark}"/>
                                     </StackPanel>
                                     <Button Grid.Column="2"
                                             Classes="iconButton"

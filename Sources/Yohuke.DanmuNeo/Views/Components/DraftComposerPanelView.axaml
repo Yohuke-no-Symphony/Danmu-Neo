@@ -39,7 +39,7 @@
                          MinLines="1"
                          VerticalContentAlignment="Top"
                          Text="{Binding InputDraft}"
-                         Watermark="{Loc Key=UI.DraftComposerPanelView.DraftWatermark}"
+                         PlaceholderText="{Loc Key=UI.DraftComposerPanelView.DraftWatermark}"
                          TextWrapping="Wrap"
                          AcceptsReturn="False"
                          KeyDown="InputDraft_OnKeyDown" />

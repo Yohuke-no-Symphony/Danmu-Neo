@@ -131,7 +131,7 @@ internal sealed class FeedScrollController : IDisposable
             previous.TemplateApplied -= OnScrollTemplateApplied;
             previous.RemoveHandler(InputElement.PointerWheelChangedEvent, OnPointerWheelChanged);
             previous.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
-            previous.RemoveHandler(Gestures.ScrollGestureEvent, OnScrollGesture);
+            previous.RemoveHandler(InputElement.ScrollGestureEvent, OnScrollGesture);
             AttachScrollBar(null);
         }
 
@@ -153,7 +153,7 @@ internal sealed class FeedScrollController : IDisposable
             RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
         viewer.AddHandler(InputElement.KeyDownEvent, OnKeyDown,
             RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
-        viewer.AddHandler(Gestures.ScrollGestureEvent, OnScrollGesture, RoutingStrategies.Bubble, true);
+        viewer.AddHandler(InputElement.ScrollGestureEvent, OnScrollGesture, RoutingStrategies.Bubble, true);
         AttachScrollBar(viewer.GetVisualDescendants().OfType<ScrollBar>()
             .FirstOrDefault(control => control.Orientation == Orientation.Vertical));
         QueueScrollToLatest();
@@ -488,7 +488,7 @@ internal sealed class FeedScrollController : IDisposable
 
     private static bool CanPosition(ScrollViewer viewer)
     {
-        return viewer.IsEffectivelyVisible && viewer.GetVisualRoot() is not null;
+        return viewer.IsEffectivelyVisible && viewer.IsAttachedToVisualTree();
     }
 
     private static void SetVerticalOffset(ScrollViewer viewer, double offset)

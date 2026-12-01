@@ -205,7 +205,7 @@ public class WorkbenchMenuTests
         });
         Assert.All(windowViews.Items.OfType<MenuItem>(), item => Assert.Equal(MenuItemToggleType.None, item.ToggleType));
         Assert.All(nativeViews.Menu!.Items.OfType<NativeMenuItem>(), item =>
-            Assert.Equal(NativeMenuItemToggleType.None, item.ToggleType));
+            Assert.Equal(MenuItemToggleType.None, item.ToggleType));
         var id = WorkbenchPanelIds.HISTORY;
         var panel = context.Controller.PanelAdapters[id];
         var command = views.Single(item => item.Id == $"panel:{id}").Command!;
