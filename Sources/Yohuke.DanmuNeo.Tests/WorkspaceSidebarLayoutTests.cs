@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Yohuke.DanmuNeo.Layouts;
@@ -15,6 +16,44 @@ namespace Yohuke.DanmuNeo.Tests;
 /// </summary>
 public class WorkspaceSidebarLayoutTests
 {
+    /// <summary>
+    /// 退出时即使侧栏还可以渲染，房间的头像绑定也会在位图释放前清空。
+    /// </summary>
+    [AvaloniaFact]
+    public async Task DisposingRoomClearsBoundAvatarBeforeNextRender()
+    {
+        using var context = new WorkspaceSidebarTestContext(240);
+        var room = context.ViewModel.SelectedWorkspace!.SelectedRoom!;
+        var avatarPath = Path.Combine(context.StateService.ConfigDirectory, "room-avatar.png");
+        File.WriteAllBytes(avatarPath, LiveCaptureStoreTests.CreateFrame().PngBytes);
+        room.AvatarPath = avatarPath;
+        var sidebar = new WorkspaceSidebarView { DataContext = context.ViewModel };
+        var window = new Window { Width = 400, Height = 400, Content = sidebar };
+
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var avatar = Assert.Single(sidebar.GetVisualDescendants().OfType<Image>());
+            var bitmap = Assert.IsType<Bitmap>(avatar.Source);
+            Assert.Equal(new Size(1, 1), bitmap.Size);
+            Assert.True(avatar.Bounds.Width > 0 && avatar.Bounds.Height > 0);
+
+            await context.ViewModel.DisposeAsync();
+
+            using var target = new RenderTargetBitmap(new(32, 32));
+            using var drawing = target.CreateDrawingContext();
+            avatar.Render(drawing);
+            Assert.Null(avatar.Source);
+            Assert.Throws<ObjectDisposedException>(() => _ = bitmap.Size);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>
     /// Dock 提供面板标题，工作区通过右键新增，历史保留导出、清空入口。
     /// </summary>

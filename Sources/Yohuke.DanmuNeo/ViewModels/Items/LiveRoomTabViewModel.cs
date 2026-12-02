@@ -511,8 +511,6 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
     {
         State.AvatarPath = value;
         RefreshAvatarImage();
-        OnPropertyChanged(nameof(HasAvatar));
-        OnPropertyChanged(nameof(HasNoAvatar));
     }
 
     /// <summary>
@@ -669,26 +667,33 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
 
     private void RefreshAvatarImage()
     {
-        avatarImage?.Dispose();
-        avatarImage = null;
+        Bitmap? image = null;
 
-        if (string.IsNullOrWhiteSpace(AvatarPath) || !File.Exists(AvatarPath))
+        if (!isDisposed && !string.IsNullOrWhiteSpace(AvatarPath) && File.Exists(AvatarPath))
         {
-            OnPropertyChanged(nameof(AvatarImage));
-            return;
+            try
+            {
+                image = new(AvatarPath);
+            }
+            catch (Exception exception)
+            {
+                log?.Warning(CreateLogSource(Localization.Get("Room.Log.Avatar")), Localization.Get("Room.Log.AvatarLoadFailed"), exception.ToString());
+            }
         }
 
-        try
-        {
-            avatarImage = new(AvatarPath);
-        }
-        catch (Exception exception)
-        {
-            avatarImage = null;
-            log?.Warning(CreateLogSource(Localization.Get("Room.Log.Avatar")), Localization.Get("Room.Log.AvatarLoadFailed"), exception.ToString());
-        }
+        SetAvatarImage(image);
+    }
 
-        OnPropertyChanged(nameof(AvatarImage));
+    private void SetAvatarImage(Bitmap? image)
+    {
+        var previous = avatarImage;
+
+        if (SetProperty(ref avatarImage, image, nameof(AvatarImage)))
+        {
+            OnPropertyChanged(nameof(HasAvatar));
+            OnPropertyChanged(nameof(HasNoAvatar));
+            previous?.Dispose();
+        }
     }
 
     /// <summary>

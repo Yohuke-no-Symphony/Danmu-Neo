@@ -46,8 +46,7 @@ public partial class LiveRoomTabViewModel
 
         sendLifetimeTokenSource.Dispose();
         lyricSessionTokenSource.Dispose();
-        avatarImage?.Dispose();
-        avatarImage = null;
+        SetAvatarImage(null);
         GC.SuppressFinalize(this);
     }
 }
