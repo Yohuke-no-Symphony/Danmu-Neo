@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Yohuke.DanmuNeo.I18n;
 using Yohuke.DanmuNeo.Models.Workspace;
 using Yohuke.DanmuNeo.ViewModels.Items;
 using Yohuke.DanmuNeo.Views;
@@ -74,8 +75,11 @@ public class DanmuStylePreviewWindowTests
         try
         {
             ShowWindow(window);
-            var list = window.GetVisualDescendants().OfType<ListBox>().Single();
-            list.ScrollIntoView(viewModel.SuperChats.Last());
+            var tabs = window.FindControl<TabControl>("PaidFeedTabs")!;
+            tabs.SelectedItem = window.FindControl<TabItem>("GuardPurchaseTab");
+            PumpLayout(window);
+            var list = window.FindControl<ListBox>("GuardPurchaseListBox")!;
+            list.ScrollIntoView(viewModel.GuardPurchaseItems[0]);
             PumpLayout(window);
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Text == "总督" && control.IsEffectivelyVisible);
@@ -119,6 +123,42 @@ public class DanmuStylePreviewWindowTests
                 frame.Save(
                     Path.Combine(previewDirectory, compact ? "debug-feed-compact.png" : "debug-feed-regular.png"));
             }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// 添加付费样本时切换到对应标签，只更新其绑定列表。
+    /// </summary>
+    [AvaloniaFact]
+    public void AddingPaidSamplesActivatesTheirOwnTab()
+    {
+        var window = new DanmuStylePreviewWindow();
+        var viewModel = Assert.IsType<DanmuStylePreviewViewModel>(window.DataContext);
+        viewModel.ClearSamples();
+
+        try
+        {
+            ShowWindow(window);
+            var tabs = window.FindControl<TabControl>("PaidFeedTabs")!;
+            var superChatTab = window.FindControl<TabItem>("SuperChatTab")!;
+            var guardPurchaseTab = window.FindControl<TabItem>("GuardPurchaseTab")!;
+            Assert.Same(superChatTab, tabs.SelectedItem);
+
+            ClickPreviewAction(window, "UI.DanmuStylePreviewWindow.AddGuardPurchase");
+            Assert.Same(guardPurchaseTab, tabs.SelectedItem);
+            var guardList = window.FindControl<ListBox>("GuardPurchaseListBox")!;
+            Assert.Same(Assert.Single(viewModel.GuardPurchaseItems), Assert.Single(guardList.Items));
+            Assert.Empty(viewModel.SuperChats);
+
+            ClickPreviewAction(window, "UI.DanmuStylePreviewWindow.AddSuperChat");
+            Assert.Same(superChatTab, tabs.SelectedItem);
+            var superChatList = window.FindControl<ListBox>("SuperChatListBox")!;
+            Assert.Same(Assert.Single(viewModel.SuperChats), Assert.Single(superChatList.Items));
+            Assert.Single(viewModel.GuardPurchaseItems);
         }
         finally
         {
@@ -257,11 +297,14 @@ public class DanmuStylePreviewWindowTests
         viewModel.UserName = "这是一个很长的上舰用户名，用于检查复制完整内容";
         viewModel.SelectedGuardPreset = viewModel.GuardPresets[index];
         viewModel.AddGuardPurchase();
-        var item = viewModel.SuperChats[^1];
+        var item = viewModel.GuardPurchaseItems[^1];
 
         try
         {
             ShowWindow(window);
+            var tabs = window.FindControl<TabControl>("PaidFeedTabs")!;
+            tabs.SelectedItem = window.FindControl<TabItem>("GuardPurchaseTab");
+            PumpLayout(window);
             var button = window.GetVisualDescendants().OfType<Button>().Single(control =>
                 control.Classes.Contains("scFeedButton") && ReferenceEquals(control.DataContext, item));
             var name = button.GetVisualDescendants().OfType<TextBlock>()
@@ -348,5 +391,15 @@ public class DanmuStylePreviewWindowTests
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void ClickPreviewAction(Window window, string localizationKey)
+    {
+        var label = Localization.Get(localizationKey);
+        var button = window.GetVisualDescendants().OfType<Button>().Single(control => Equals(control.Content, label));
+        button.BringIntoView();
+        PumpLayout(window);
+        Click(window, button);
+        PumpLayout(window);
     }
 }

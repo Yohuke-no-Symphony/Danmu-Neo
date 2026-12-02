@@ -1,6 +1,5 @@
 using System.Collections.Specialized;
 using Avalonia.Media;
-using Yohuke.DanmuNeo.Models.Workspace;
 using Yohuke.DanmuNeo.ViewModels.Items;
 
 namespace Yohuke.DanmuNeo.Tests;
@@ -35,22 +34,17 @@ public class DanmuStylePreviewViewModelTests
         var viewModel = new DanmuStylePreviewViewModel();
 
         Assert.Equal(6, viewModel.SuperChatPresets.Count);
-        var superChats = viewModel.SuperChats.Where(item => item.Kind == LivePaidEventKind.SuperChat).ToArray();
-        var guardPurchases = viewModel.SuperChats.Where(item => item.Kind == LivePaidEventKind.GuardPurchase).ToArray();
-        Assert.Equal(6, superChats.Length);
-        Assert.Equal(3, guardPurchases.Length);
+        var superChats = viewModel.SuperChats;
+        var guardPurchases = viewModel.GuardPurchaseItems;
+        Assert.Equal(6, superChats.Count);
+        Assert.Equal(3, guardPurchases.Count);
         Assert.Equal(7, viewModel.DanmuItems.Count);
-        Assert.Equal("300 电池", superChats[0].BadgeText);
+        Assert.Equal("300 电池", superChats[0].PriceText);
         Assert.Equal(Color.Parse("#3171D2"), superChats[0].BorderColor);
-        Assert.Equal("20000 电池", superChats[^1].BadgeText);
-        Assert.Equal(new[] { "总督", "提督", "舰长" }, guardPurchases.Select(item => item.BadgeText));
+        Assert.Equal("20000 电池", superChats[^1].PriceText);
+        Assert.Equal(new[] { "总督", "提督", "舰长" }, guardPurchases.Select(item => item.GuardLevelName));
         Assert.Equal(3, guardPurchases.Select(item => item.BorderColor).Distinct().Count());
-        Assert.All(guardPurchases, item =>
-        {
-            Assert.Contains(item.GuardLevelName, item.UserName);
-            Assert.False(item.CanInsertContent);
-            Assert.Empty(item.Content);
-        });
+        Assert.All(guardPurchases, item => Assert.Contains(item.GuardLevelName, item.UserName));
         Assert.Contains(viewModel.DanmuItems, item => item.HasMedal && item.MedalLevel > 0);
         Assert.Contains(viewModel.DanmuItems, item => !item.HasMedal);
         Assert.Equal(new[] { 0, 1, 2, 3 }, viewModel.DanmuItems.Where(item => item.HasMedal)
@@ -176,16 +170,18 @@ public class DanmuStylePreviewViewModelTests
         viewModel.SelectedSuperChatPreset = viewModel.SuperChatPresets[2];
         viewModel.SuperChatColorText = "#123456";
 
-        viewModel.AddSuperChat();
+        var guardCount = viewModel.GuardPurchaseItems.Count;
+
+        Assert.True(viewModel.AddSuperChat());
 
         var item = viewModel.SuperChats[^1];
         Assert.Equal("1000 电池", item.PriceText);
         Assert.Equal(Color.Parse("#123456"), item.BorderColor);
-        Assert.Equal(LivePaidEventKind.SuperChat, item.Kind);
+        Assert.Equal(guardCount, viewModel.GuardPurchaseItems.Count);
     }
 
     /// <summary>
-    /// 三档上舰均使用正式事件类型、用户昵称和档位徽章，避免显示虚构的 SC 金额。
+    /// 三档上舰样本保留用户昵称和档位徽章，并进入独立列表。
     /// </summary>
     [Theory]
     [InlineData(0, "总督", "#E89539")]
@@ -198,18 +194,15 @@ public class DanmuStylePreviewViewModelTests
             UserName = " 上舰用户 "
         };
         viewModel.SelectedGuardPreset = viewModel.GuardPresets[presetIndex];
+        var superChatCount = viewModel.SuperChats.Count;
 
-        viewModel.AddGuardPurchase();
+        Assert.True(viewModel.AddGuardPurchase());
 
-        var item = viewModel.SuperChats[^1];
-        Assert.Equal(LivePaidEventKind.GuardPurchase, item.Kind);
+        var item = viewModel.GuardPurchaseItems[^1];
         Assert.Equal("上舰用户", item.UserName);
         Assert.Equal(levelName, item.GuardLevelName);
-        Assert.Equal(levelName, item.BadgeText);
         Assert.Equal(Color.Parse(color), item.BorderColor);
-        Assert.Empty(item.PriceText);
-        Assert.Empty(item.Content);
-        Assert.False(item.CanInsertContent);
+        Assert.Equal(superChatCount, viewModel.SuperChats.Count);
     }
 
     /// <summary>
@@ -222,11 +215,11 @@ public class DanmuStylePreviewViewModelTests
         {
             SelectedGuardPreset = null
         };
-        var existingItems = viewModel.SuperChats.ToArray();
+        var existingItems = viewModel.GuardPurchaseItems.ToArray();
 
-        viewModel.AddGuardPurchase();
+        Assert.False(viewModel.AddGuardPurchase());
 
-        Assert.Equal(existingItems, viewModel.SuperChats);
+        Assert.Equal(existingItems, viewModel.GuardPurchaseItems);
     }
 
     /// <summary>
@@ -238,30 +231,35 @@ public class DanmuStylePreviewViewModelTests
         var viewModel = new DanmuStylePreviewViewModel();
         var danmuItems = viewModel.DanmuItems;
         var superChats = viewModel.SuperChats;
+        var guardPurchases = viewModel.GuardPurchaseItems;
         viewModel.AddDanmuBatch();
+        viewModel.AddSuperChat();
         viewModel.AddGuardPurchase();
 
         viewModel.ResetSamples();
 
         Assert.Same(danmuItems, viewModel.DanmuItems);
         Assert.Same(superChats, viewModel.SuperChats);
+        Assert.Same(guardPurchases, viewModel.GuardPurchaseItems);
         Assert.DoesNotContain(viewModel.DanmuItems, item => item.Content.Contains("（批量"));
-        Assert.Equal(3, viewModel.SuperChats.Count(item => item.Kind == LivePaidEventKind.GuardPurchase));
+        Assert.Equal(6, viewModel.SuperChats.Count);
+        Assert.Equal(3, viewModel.GuardPurchaseItems.Count);
         Assert.Contains(viewModel.DanmuItems, item => item.HasMedal);
         Assert.Contains(viewModel.DanmuItems, item => !item.HasMedal);
     }
 
     /// <summary>
-    /// 清空操作同时移除普通弹幕和 SC、上舰混合列表中的所有样本。
+    /// 清空操作移除弹幕、SC 和上舰样本。
     /// </summary>
     [Fact]
-    public void ClearSamplesClearsBothFeeds()
+    public void ClearSamplesClearsAllFeeds()
     {
         var viewModel = new DanmuStylePreviewViewModel();
 
         viewModel.ClearSamples();
 
         Assert.Empty(viewModel.SuperChats);
+        Assert.Empty(viewModel.GuardPurchaseItems);
         Assert.Empty(viewModel.DanmuItems);
     }
 }

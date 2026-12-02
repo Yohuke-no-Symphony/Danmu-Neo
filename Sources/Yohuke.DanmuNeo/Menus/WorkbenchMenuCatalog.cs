@@ -113,6 +113,7 @@ internal sealed class WorkbenchMenuCatalog : IDisposable
             WorkbenchPanelIds.LIVE_PLAYER => LucideIconKind.MonitorPlay,
             WorkbenchPanelIds.COMPOSER => LucideIconKind.SquarePen,
             WorkbenchPanelIds.SUPER_CHAT => LucideIconKind.BadgeDollarSign,
+            WorkbenchPanelIds.GUARD_PURCHASE => LucideIconKind.Anchor,
             WorkbenchPanelIds.DANMU => LucideIconKind.MessagesSquare,
             WorkbenchPanelIds.GIFT => LucideIconKind.Gift,
             WorkbenchPanelIds.RED_POCKET => LucideIconKind.Mail,

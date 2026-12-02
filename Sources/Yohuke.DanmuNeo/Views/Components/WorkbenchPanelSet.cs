@@ -23,6 +23,7 @@ public sealed partial class WorkbenchPanelSet : IDisposable
         interactions = new(context, Composer);
         Player = new(context, context.Application.FrameCaptureService);
         SuperChat = new(context, interactions);
+        GuardPurchase = new(context);
         Danmu = new(context, interactions);
         Gift = new(context, interactions);
         RedPocket = new(context, interactions);
@@ -38,6 +39,7 @@ public sealed partial class WorkbenchPanelSet : IDisposable
             [WorkbenchPanelIds.LIVE_PLAYER] = Player,
             [WorkbenchPanelIds.COMPOSER] = Composer,
             [WorkbenchPanelIds.SUPER_CHAT] = SuperChat,
+            [WorkbenchPanelIds.GUARD_PURCHASE] = GuardPurchase,
             [WorkbenchPanelIds.DANMU] = Danmu,
             [WorkbenchPanelIds.GIFT] = Gift,
             [WorkbenchPanelIds.RED_POCKET] = RedPocket,
@@ -62,6 +64,9 @@ public sealed partial class WorkbenchPanelSet : IDisposable
 
     /// <summary>SC 面板。</summary>
     public SuperChatPanelView SuperChat { get; }
+
+    /// <summary>大航海面板。</summary>
+    public GuardPurchasePanelView GuardPurchase { get; }
 
     /// <summary>弹幕面板。</summary>
     public DanmuPanelView Danmu { get; }

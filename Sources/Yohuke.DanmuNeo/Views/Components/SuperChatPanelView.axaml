@@ -1,7 +1,6 @@
 <components:WorkbenchFeedListPanel xmlns="https://github.com/avaloniaui"
                                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                    xmlns:workspace="clr-namespace:Yohuke.DanmuNeo.Models.Workspace"
-                                   xmlns:state="clr-namespace:Yohuke.DanmuNeo.Models.State"
                                    xmlns:components="clr-namespace:Yohuke.DanmuNeo.Views.Components"
                                    xmlns:items="clr-namespace:Yohuke.DanmuNeo.ViewModels.Items"
                                    x:Class="Yohuke.DanmuNeo.Views.Components.SuperChatPanelView"
@@ -29,7 +28,6 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="workspace:SuperChatItem">
                         <Button Classes="scFeedButton"
-                                Classes.guardPurchase="{Binding IsGuardPurchase}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch"
                                 Click="SuperChat_OnClick">
@@ -61,7 +59,7 @@
                                             </StackPanel>
                                         </Grid>
                                         <TextBlock Grid.Column="1"
-                                                   Text="{Binding BadgeText}"
+                                                   Text="{Binding PriceText}"
                                                    Classes="scFeedPrice"
                                                    VerticalAlignment="Center">
                                             <TextBlock.Foreground>
@@ -69,9 +67,7 @@
                                             </TextBlock.Foreground>
                                         </TextBlock>
                                     </Grid>
-                                    <Grid Grid.Row="1"
-                                          Classes="scFeedContent"
-                                          IsVisible="{Binding CanInsertContent}">
+                                    <Grid Grid.Row="1" Classes="scFeedContent">
                                         <TextBlock Text="{Binding Content}"
                                                    Classes="danmuFeedContent regularFeedContent"
                                                    TextWrapping="Wrap" />

@@ -99,68 +99,88 @@
                                    Classes="muted" />
                     </Grid>
 
-                    <ListBox x:Name="SuperChatListBox"
-                             Grid.Row="1"
-                             Classes="feedList"
-                             ItemsSource="{Binding SuperChats}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate DataType="workspace:SuperChatItem">
-                                <Button Classes="scFeedButton"
-                                        Classes.guardPurchase="{Binding IsGuardPurchase}"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Stretch"
-                                        Click="SuperChat_OnClick">
-                                    <Border Classes="scFeedCard"
-                                            BorderThickness="2">
-                                        <Border.BorderBrush>
-                                            <SolidColorBrush Color="{Binding BorderColor}" />
-                                        </Border.BorderBrush>
-                                        <Grid Classes="scFeedLayout"
-                                              RowDefinitions="Auto,Auto">
-                                            <Grid ColumnDefinitions="*,Auto"
-                                                  ColumnSpacing="8">
-                                                <Grid ColumnDefinitions="Auto,*"
-                                                      ClipToBounds="True">
-                                                    <components:UserAvatarView UserUid="{Binding UserUid}"
-                                                                               AvatarService="{Binding #PreviewRoot.DataContext.UserAvatars}"
-                                                                               ShowAvatar="{Binding #PreviewRoot.DataContext.IsShowDanmuAvatars}"
-                                                                               Margin="0,0,6,0" />
-                                                    <StackPanel Grid.Column="1" Spacing="1"
-                                                                VerticalAlignment="Center">
-                                                        <Button Classes="feedUserNameButton"
-                                                                Click="FeedUserName_OnClick">
-                                                            <TextBlock Text="{Binding UserName}"
-                                                                       Classes="danmuFeedUser"
-                                                                       TextTrimming="CharacterEllipsis" />
-                                                        </Button>
-                                                        <TextBlock Text="{Binding DisplayTime}"
-                                                                   Classes="danmuFeedMeta" />
-                                                    </StackPanel>
+                    <TabControl x:Name="PaidFeedTabs"
+                                Grid.Row="1"
+                                Classes="workspaceToolTabs"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch"
+                                SelectedIndex="0">
+                        <TabItem x:Name="SuperChatTab"
+                                 Header="{Loc Key=Workbench.Panel.SuperChat}">
+                            <ListBox x:Name="SuperChatListBox"
+                                     Classes="feedList"
+                                     ItemsSource="{Binding SuperChats}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="workspace:SuperChatItem">
+                                        <Button Classes="scFeedButton"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch">
+                                            <Border Classes="scFeedCard"
+                                                    BorderThickness="2">
+                                                <Border.BorderBrush>
+                                                    <SolidColorBrush Color="{Binding BorderColor}" />
+                                                </Border.BorderBrush>
+                                                <Grid Classes="scFeedLayout"
+                                                      RowDefinitions="Auto,Auto">
+                                                    <Grid ColumnDefinitions="*,Auto"
+                                                          ColumnSpacing="8">
+                                                        <Grid ColumnDefinitions="Auto,*"
+                                                              ClipToBounds="True">
+                                                            <components:UserAvatarView UserUid="{Binding UserUid}"
+                                                                                       AvatarService="{Binding #PreviewRoot.DataContext.UserAvatars}"
+                                                                                       ShowAvatar="{Binding #PreviewRoot.DataContext.IsShowDanmuAvatars}"
+                                                                                       Margin="0,0,6,0" />
+                                                            <StackPanel Grid.Column="1" Spacing="1"
+                                                                        VerticalAlignment="Center">
+                                                                <Button Classes="feedUserNameButton"
+                                                                        Click="FeedUserName_OnClick">
+                                                                    <TextBlock Text="{Binding UserName}"
+                                                                               Classes="danmuFeedUser"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                </Button>
+                                                                <TextBlock Text="{Binding DisplayTime}"
+                                                                           Classes="danmuFeedMeta" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding PriceText}"
+                                                                   Classes="scFeedPrice"
+                                                                   VerticalAlignment="Center">
+                                                            <TextBlock.Foreground>
+                                                                <SolidColorBrush Color="{Binding BorderColor}" />
+                                                            </TextBlock.Foreground>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                    <Grid Grid.Row="1"
+                                                          Classes="scFeedContent">
+                                                        <TextBlock Text="{Binding Content}"
+                                                                   Classes="danmuFeedContent regularFeedContent"
+                                                                   TextWrapping="Wrap" />
+                                                        <components:HoverMarqueeTextBlock Text="{Binding Content}"
+                                                                                          Classes="compactFeedContent" />
+                                                    </Grid>
                                                 </Grid>
-                                                <TextBlock Grid.Column="1"
-                                                           Text="{Binding BadgeText}"
-                                                           Classes="scFeedPrice"
-                                                           VerticalAlignment="Center">
-                                                    <TextBlock.Foreground>
-                                                        <SolidColorBrush Color="{Binding BorderColor}" />
-                                                    </TextBlock.Foreground>
-                                                </TextBlock>
-                                            </Grid>
-                                            <Grid Grid.Row="1"
-                                                  Classes="scFeedContent"
-                                                  IsVisible="{Binding CanInsertContent}">
-                                                <TextBlock Text="{Binding Content}"
-                                                           Classes="danmuFeedContent regularFeedContent"
-                                                           TextWrapping="Wrap" />
-                                                <components:HoverMarqueeTextBlock Text="{Binding Content}"
-                                                                                  Classes="compactFeedContent" />
-                                            </Grid>
-                                        </Grid>
-                                    </Border>
-                                </Button>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </TabItem>
+                        <TabItem x:Name="GuardPurchaseTab"
+                                 Header="{Loc Key=Workbench.Panel.GuardPurchase}">
+                            <ListBox x:Name="GuardPurchaseListBox"
+                                     Classes="feedList"
+                                     ItemsSource="{Binding GuardPurchaseItems}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="workspace:GuardPurchaseItem">
+                                        <components:GuardPurchaseCardView
+                                            AvatarService="{Binding #PreviewRoot.DataContext.UserAvatars}"
+                                            ShowAvatar="{Binding #PreviewRoot.DataContext.IsShowDanmuAvatars}" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </TabItem>
+                    </TabControl>
 
                     <GridSplitter Grid.Row="2"
                                   Height="4"

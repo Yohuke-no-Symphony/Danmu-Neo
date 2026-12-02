@@ -267,6 +267,45 @@ public class WorkbenchMenuTests
         Assert.Same(panel, danmuDock.ActiveDockable);
     }
 
+    /// <summary>视图菜单将未停靠的大航海面板打开在 SC 所在主窗口或浮窗的标签组。</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GuardPurchaseMenuOpensHiddenPanelInSuperChatDock(bool floating)
+    {
+        var file = WorkspaceLayoutPresets.CreateDefaultFile();
+        var layout = file.CurrentLayout;
+        layout.Main!.Children[2].Children[0].PanelIds.Remove(WorkbenchPanelIds.GUARD_PURCHASE);
+        layout.HiddenPanelIds.Add(WorkbenchPanelIds.GUARD_PURCHASE);
+        await using var context = new WorkbenchLayoutTestContext(file);
+        using var catalog = new WorkbenchMenuCatalog(context.Controller, () => { }, () => { }, () => { },
+            () => { }, () => { }, () => false);
+        context.Show();
+
+        if (floating)
+        {
+            context.Controller.FloatPanel(WorkbenchPanelIds.SUPER_CHAT);
+            context.Pump();
+            Assert.Single(context.Controller.FloatingWindows);
+        }
+
+        var id = WorkbenchPanelIds.GUARD_PURCHASE;
+        var entry = catalog.Entries.Single(group => group.Id == "views").Children!
+            .Single(item => item.Id == $"panel:{id}");
+        Assert.Equal(Localization.Get("Workbench.Panel.GuardPurchase"), entry.Header);
+        Assert.Equal(LucideIconKind.Anchor, entry.Icon);
+        Assert.False(context.Controller.IsVisible(id));
+
+        entry.Command!.Execute(null);
+        context.Pump();
+
+        var panel = context.Controller.PanelAdapters[id];
+        var superChatDock = Assert.IsAssignableFrom<IDock>(context.Controller.PanelAdapters[WorkbenchPanelIds.SUPER_CHAT].Owner);
+        Assert.Same(superChatDock, panel.Owner);
+        Assert.Same(panel, superChatDock.ActiveDockable);
+        Assert.True(context.Controller.IsVisible(id));
+    }
+
     /// <summary>直播记录使用独立图标和本地化标题，菜单可恢复隐藏面板并复用同一实例。</summary>
     [AvaloniaFact]
     public async Task LiveMarkerMenuRestoresExistingPanelWithBookmarkIcon()

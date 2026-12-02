@@ -35,10 +35,11 @@ public class LogLayoutIntegrationTests
         Assert.Equal(JsonSerializer.Serialize(layout.FloatingWindows),
             JsonSerializer.Serialize(migrated.CurrentLayout.FloatingWindows));
         Assert.Equal(layout.FocusedPanelId, migrated.CurrentLayout.FocusedPanelId);
-        Assert.Equal(WorkbenchPanelIds.All.Except(WorkbenchPanelIds.ForVersion(1)), migrated.CurrentLayout.HiddenPanelIds);
+        var hiddenPanels = layout.HiddenPanelIds.Concat(WorkbenchPanelIds.All.Except(WorkbenchPanelIds.ForVersion(1)));
+        Assert.Equal(hiddenPanels, migrated.CurrentLayout.HiddenPanelIds);
         var preset = Assert.Single(migrated.UserPresets);
         Assert.Equal("保留的布局", preset.Name);
-        Assert.Equal(WorkbenchPanelIds.All.Except(WorkbenchPanelIds.ForVersion(1)), preset.Layout.HiddenPanelIds);
+        Assert.Equal(hiddenPanels, preset.Layout.HiddenPanelIds);
         Assert.Equal(JsonSerializer.Serialize(layout.Main), JsonSerializer.Serialize(preset.Layout.Main));
         Assert.True(WorkspaceLayoutValidator.TryValidate(migrated, out var error), error);
     }
@@ -86,7 +87,8 @@ public class LogLayoutIntegrationTests
             var recovered = await store.LoadAsync();
 
             Assert.Equal(WorkspaceLayoutFile.CURRENT_VERSION, recovered.Version);
-            Assert.Equal(WorkbenchPanelIds.All.Except(WorkbenchPanelIds.ForVersion(1)), recovered.CurrentLayout.HiddenPanelIds);
+            Assert.Equal(legacy.CurrentLayout.HiddenPanelIds.Concat(WorkbenchPanelIds.All.Except(WorkbenchPanelIds.ForVersion(1))),
+                recovered.CurrentLayout.HiddenPanelIds);
             Assert.Equal(-1200, Assert.Single(recovered.CurrentLayout.FloatingWindows).Bounds.X);
             Assert.Single(Directory.GetFiles(store.CorruptDirectory));
             var saved = WorkspaceLayoutSerializer.Deserialize(await File.ReadAllTextAsync(store.FilePath));
@@ -159,7 +161,7 @@ public class LogLayoutIntegrationTests
         {
             Main = new()
             {
-                PanelIds = [.. WorkbenchPanelIds.ForVersion(1).Where(id => id != WorkbenchPanelIds.LYRICS)],
+                PanelIds = [.. WorkbenchPanelIds.ForVersion(1).Except([WorkbenchPanelIds.LYRICS, WorkbenchPanelIds.SUPER_CHAT])],
                 ActivePanelId = WorkbenchPanelIds.COMPOSER
             },
             FloatingWindows =
@@ -170,6 +172,7 @@ public class LogLayoutIntegrationTests
                     Bounds = new() { X = -1200, Y = 50, Width = 600, Height = 400, Scaling = 2 }
                 }
             ],
+            HiddenPanelIds = [WorkbenchPanelIds.SUPER_CHAT],
             FocusedPanelId = WorkbenchPanelIds.COMPOSER
         };
     }

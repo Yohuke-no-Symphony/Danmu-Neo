@@ -78,6 +78,7 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
         danmuItems.CollectionChanged += OnDanmuFeedItemsChanged;
         GiftItems = new(giftItems);
         RedPocketItems = new(redPocketItems);
+        GuardPurchaseItems = new(guardPurchaseItems);
         inputDraft = state.InputDraft;
         lyricInput = state.LyricText;
         translatedLyricInput = state.TranslatedLyricText;
@@ -116,9 +117,12 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
     public ReadOnlyObservableCollection<RedPocketFeedItem> RedPocketItems { get; }
 
     /// <summary>
-    /// SC 与上舰记录。
+    /// 当前直播间收到的醒目留言。
     /// </summary>
     public ObservableCollection<SuperChatItem> SuperChats { get; } = [];
+
+    /// <summary>当前直播间收到的大航海购买与续费记录。</summary>
+    public ReadOnlyObservableCollection<GuardPurchaseItem> GuardPurchaseItems { get; }
 
     /// <summary>
     /// 同传发送历史。
@@ -1479,7 +1483,7 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public void CopySuperChat(SuperChatItem? superChat)
     {
-        if (superChat is null || !superChat.CanInsertContent)
+        if (superChat is null)
         {
             return;
         }

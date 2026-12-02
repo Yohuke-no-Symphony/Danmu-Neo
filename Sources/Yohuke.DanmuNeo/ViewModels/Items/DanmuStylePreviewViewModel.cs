@@ -70,6 +70,9 @@ internal sealed class DanmuStylePreviewViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<SuperChatItem> SuperChats { get; } = [];
 
+    /// <summary>离线预览中展示的上舰样本。</summary>
+    public ObservableCollection<GuardPurchaseItem> GuardPurchaseItems { get; } = [];
+
     public ObservableCollection<DanmuFeedItem> DanmuItems => danmuItems;
 
     public IReadOnlyList<SuperChatStylePreset> SuperChatPresets { get; }
@@ -246,11 +249,11 @@ internal sealed class DanmuStylePreviewViewModel : ViewModelBase, IDisposable
         danmuItems.InsertRange(danmuItems.Count, items);
     }
 
-    internal void AddSuperChat()
+    internal bool AddSuperChat()
     {
         if (SelectedSuperChatPreset is not { } preset)
         {
-            return;
+            return false;
         }
 
         var borderColor = Color.TryParse(SuperChatColorText, out var customColor)
@@ -262,22 +265,25 @@ internal sealed class DanmuStylePreviewViewModel : ViewModelBase, IDisposable
             NormalizeContent(Content),
             DateTimeOffset.Now,
             borderColor));
+        return true;
     }
 
-    internal void AddGuardPurchase()
+    internal bool AddGuardPurchase()
     {
         if (SelectedGuardPreset is not { } preset)
         {
-            return;
+            return false;
         }
 
-        SuperChats.Add(CreateGuardPurchaseItem(preset, NormalizeUserName(UserName), DateTimeOffset.Now));
+        GuardPurchaseItems.Add(CreateGuardPurchaseItem(preset, NormalizeUserName(UserName), DateTimeOffset.Now));
+        return true;
     }
 
     internal void ClearSamples()
     {
         sampleLocalizers.Clear();
         SuperChats.Clear();
+        GuardPurchaseItems.Clear();
         DanmuItems.Clear();
     }
 
@@ -304,7 +310,7 @@ internal sealed class DanmuStylePreviewViewModel : ViewModelBase, IDisposable
         {
             var preset = GuardPresets[index];
             var item = CreateGuardPurchaseItem(preset, "", firstPaidSample.AddMinutes(SuperChatPresets.Count + index));
-            SuperChats.Add(item);
+            GuardPurchaseItems.Add(item);
             RegisterSampleLocalization(() => item.UserName = Localization.Format("Preview.GuardUser", preset.DisplayName));
         }
 
@@ -408,6 +414,11 @@ internal sealed class DanmuStylePreviewViewModel : ViewModelBase, IDisposable
         {
             item.RefreshLocalization();
         }
+
+        foreach (var item in GuardPurchaseItems)
+        {
+            item.RefreshLocalization();
+        }
     }
 
     private DanmuFeedItem CreateDanmuItem(DateTimeOffset time, string contentText)
@@ -449,7 +460,6 @@ internal sealed class DanmuStylePreviewViewModel : ViewModelBase, IDisposable
     {
         return new()
         {
-            Kind = LivePaidEventKind.SuperChat,
             MessageId = $"debug-{preset.BatteryAmount}-{time.ToUnixTimeMilliseconds()}",
             Time = time,
             UserName = userName,
@@ -459,19 +469,17 @@ internal sealed class DanmuStylePreviewViewModel : ViewModelBase, IDisposable
         };
     }
 
-    private static SuperChatItem CreateGuardPurchaseItem(
+    private static GuardPurchaseItem CreateGuardPurchaseItem(
         GuardStylePreset preset,
         string userName,
         DateTimeOffset time)
     {
         return new()
         {
-            Kind = LivePaidEventKind.GuardPurchase,
             MessageId = $"debug-guard-{preset.GuardLevel}-{Guid.NewGuid():N}",
             Time = time,
             UserName = userName,
-            GuardLevel = preset.GuardLevel,
-            BorderColor = GuardPurchaseStyleService.GetBorderColor(preset.GuardLevel)
+            GuardLevel = preset.GuardLevel
         };
     }
 

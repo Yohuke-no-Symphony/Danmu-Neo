@@ -253,15 +253,18 @@ public sealed class RoomLocalizationTests
         var created = preview.DanmuItems[^1];
         var danmuItems = preview.DanmuItems.ToArray();
         var superChats = preview.SuperChats.ToArray();
+        var guardPurchases = preview.GuardPurchaseItems.ToArray();
         var selectedSuperChat = preview.SelectedSuperChatPreset;
         var selectedGuard = preview.SelectedGuardPreset;
         var selectedMedal = preview.SelectedMedalGuardPreset;
-        var originalBadge = superChats[0].BadgeText;
+        var originalPrice = superChats[0].PriceText;
+        var originalGuardLevelName = guardPurchases[0].GuardLevelName;
         var originalSampleContent = danmuItems[1].Content;
 
         Localization.SetLanguage("en-US");
 
-        Assert.NotEqual(originalBadge, superChats[0].BadgeText);
+        Assert.NotEqual(originalPrice, superChats[0].PriceText);
+        Assert.NotEqual(originalGuardLevelName, guardPurchases[0].GuardLevelName);
         Assert.NotEqual(originalSampleContent, danmuItems[1].Content);
         Assert.Equal("自定预览用户", preview.UserName);
         Assert.Equal("用户输入正文 [未完成", preview.Content);
@@ -274,6 +277,7 @@ public sealed class RoomLocalizationTests
         Assert.Same(selectedMedal, preview.SelectedMedalGuardPreset);
         Assert.Equal(danmuItems, preview.DanmuItems);
         Assert.Equal(superChats, preview.SuperChats);
+        Assert.Equal(guardPurchases, preview.GuardPurchaseItems);
     }
 
     /// <summary>

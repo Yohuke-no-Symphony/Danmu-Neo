@@ -29,6 +29,7 @@ internal sealed class WorkbenchDockPanel : Tool, IDeferredContentPresentation
             WorkbenchPanelIds.LIVE_PLAYER => "Workbench.Panel.LivePlayer",
             WorkbenchPanelIds.COMPOSER => "Workbench.Panel.Composer",
             WorkbenchPanelIds.SUPER_CHAT => "Workbench.Panel.SuperChat",
+            WorkbenchPanelIds.GUARD_PURCHASE => "Workbench.Panel.GuardPurchase",
             WorkbenchPanelIds.DANMU => "Workbench.Panel.Danmu",
             WorkbenchPanelIds.GIFT => "Workbench.Panel.Gift",
             WorkbenchPanelIds.RED_POCKET => "Workbench.Panel.RedPocket",

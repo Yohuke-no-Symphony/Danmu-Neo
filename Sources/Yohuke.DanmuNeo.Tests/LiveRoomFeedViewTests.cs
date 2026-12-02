@@ -123,9 +123,9 @@ public class LiveRoomFeedViewTests
             Assert.True(badgePosition.X + badge.Bounds.Width <= namePosition.X);
             Assert.InRange(badgePosition.Y + badge.Bounds.Height / 2,
                 namePosition.Y + name.Bounds.Height / 2 - 0.5, namePosition.Y + name.Bounds.Height / 2 + 0.5);
-            var guard = view.GetVisualDescendants().OfType<Button>().Single(control =>
-                control.Classes.Contains("scFeedButton") &&
-                control.DataContext is SuperChatItem { IsGuardPurchase: true });
+            SelectPaidFeedTab(view, window, 1);
+            var guard = Assert.Single(view.GetVisualDescendants().OfType<GuardPurchaseCardView>(),
+                control => control.IsEffectivelyVisible);
             Assert.DoesNotContain(guard.GetVisualDescendants().OfType<TextBlock>(), control =>
                 control.IsEffectivelyVisible && control.Classes.Contains("danmuFeedMeta"));
             Assert.DoesNotContain(guard.GetVisualDescendants(), control =>
@@ -268,18 +268,21 @@ public class LiveRoomFeedViewTests
             ShowWindow(window);
             var clipboard = window.Clipboard!;
             await clipboard.SetTextAsync("原剪贴板内容");
-            var buttons = view.GetVisualDescendants().OfType<Button>()
-                .Where(control => control.Classes.Contains("scFeedButton")).ToList();
-            Click(buttons.Single(control => control.DataContext is SuperChatItem
-            {
-                Kind: LivePaidEventKind.GuardPurchase
-            }));
+            SelectPaidFeedTab(view, window, 1);
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<Button>(), control =>
+                control.IsEffectivelyVisible && control.Classes.Contains("scFeedButton") &&
+                control.DataContext is SuperChatItem);
+            Click(Assert.Single(view.GetVisualDescendants().OfType<GuardPurchaseCardView>(),
+                control => control.IsEffectivelyVisible));
             Assert.Empty(context.Room.InputDraft);
             Assert.Equal("上舰用户", await clipboard.TryGetTextAsync());
-            Click(buttons.Single(control => control.DataContext is SuperChatItem
-            {
-                Kind: LivePaidEventKind.SuperChat
-            }));
+
+            SelectPaidFeedTab(view, window, 0);
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<GuardPurchaseCardView>(), control =>
+                control.IsEffectivelyVisible);
+            Click(Assert.Single(view.GetVisualDescendants().OfType<Button>(), control =>
+                control.IsEffectivelyVisible && control.Classes.Contains("scFeedButton") &&
+                control.DataContext is SuperChatItem));
             Assert.Contains("感谢主播", context.Room.InputDraft);
             Assert.Equal("上舰用户", await clipboard.TryGetTextAsync());
         }
@@ -380,6 +383,14 @@ public class LiveRoomFeedViewTests
     private static void ShowWindow(Window window)
     {
         window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+    }
+
+    private static void SelectPaidFeedTab(LiveRoomWorkspaceView view, Window window, int index)
+    {
+        var tabs = Assert.IsType<TabControl>(view.FindControl<TabControl>("PaidFeedTabs"));
+        tabs.SelectedIndex = index;
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
     }

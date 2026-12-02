@@ -6,6 +6,7 @@ internal static class WorkbenchPanelIds
     internal const string LIVE_PLAYER = "livePlayer";
     internal const string COMPOSER = "composer";
     internal const string SUPER_CHAT = "superChat";
+    internal const string GUARD_PURCHASE = "guardPurchase";
     internal const string DANMU = "danmu";
     internal const string GIFT = "gift";
     internal const string RED_POCKET = "redPocket";
@@ -52,6 +53,7 @@ internal static class WorkbenchPanelIds
 
     private static readonly IReadOnlyList<string> VERSION_SEVEN = Array.AsReadOnly<string>([.. VERSION_SIX, GIFT]);
     private static readonly IReadOnlyList<string> VERSION_EIGHT = Array.AsReadOnly<string>([.. VERSION_SEVEN, RED_POCKET]);
+    private static readonly IReadOnlyList<string> VERSION_NINE = Array.AsReadOnly<string>([.. VERSION_EIGHT, GUARD_PURCHASE]);
 
     internal static IReadOnlyList<string> All => ForVersion(WorkspaceLayoutFile.CURRENT_VERSION);
 
@@ -67,6 +69,7 @@ internal static class WorkbenchPanelIds
             6 => VERSION_SIX,
             7 => VERSION_SEVEN,
             8 => VERSION_EIGHT,
+            9 => VERSION_NINE,
             _ => []
         };
     }

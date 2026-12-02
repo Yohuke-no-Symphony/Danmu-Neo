@@ -30,7 +30,7 @@ public partial class LiveRoomTabViewModel
             item.RefreshLocalization();
         }
 
-        foreach (var item in SuperChats)
+        foreach (var item in GuardPurchaseItems)
         {
             item.RefreshLocalization();
         }

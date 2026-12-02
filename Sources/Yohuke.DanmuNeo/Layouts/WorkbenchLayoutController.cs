@@ -709,6 +709,12 @@ internal sealed class WorkbenchLayoutController : IAsyncDisposable
 
     private IToolDock FindReopenDock(string panelId)
     {
+        if (panelId == WorkbenchPanelIds.GUARD_PURCHASE && IsVisible(WorkbenchPanelIds.SUPER_CHAT) &&
+            panels[WorkbenchPanelIds.SUPER_CHAT].Owner is IToolDock superChatDock)
+        {
+            return superChatDock;
+        }
+
         if ((panelId is WorkbenchPanelIds.GIFT or WorkbenchPanelIds.RED_POCKET) && IsVisible(WorkbenchPanelIds.DANMU) &&
             panels[WorkbenchPanelIds.DANMU].Owner is IToolDock danmuDock)
         {

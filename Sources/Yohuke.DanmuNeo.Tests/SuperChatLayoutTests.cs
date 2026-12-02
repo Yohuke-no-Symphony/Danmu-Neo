@@ -168,7 +168,6 @@ public class SuperChatLayoutTests
     {
         return new()
         {
-            Kind = LivePaidEventKind.SuperChat,
             UserName = "多行 SC 测试用户",
             PriceText = "¥30",
             Content = content

@@ -30,10 +30,10 @@ internal static class WorkspaceLayoutMigration
             file = file with
             {
                 Version = sourceVersion + 1,
-                CurrentLayout = AddHiddenPanels(file.CurrentLayout, sourceVersion, additions),
+                CurrentLayout = UpgradeSnapshot(file.CurrentLayout, sourceVersion, additions),
                 UserPresets = file.UserPresets.Select(preset => preset with
                 {
-                    Layout = AddHiddenPanels(preset.Layout, sourceVersion, additions)
+                    Layout = UpgradeSnapshot(preset.Layout, sourceVersion, additions)
                 }).ToList()
             };
         }
@@ -92,7 +92,7 @@ internal static class WorkspaceLayoutMigration
         return proportion is > 0 and < 1 ? proportion : DEFAULT_SIDEBAR_PROPORTION;
     }
 
-    private static WorkspaceLayoutSnapshot AddHiddenPanels(WorkspaceLayoutSnapshot layout, int sourceVersion,
+    private static WorkspaceLayoutSnapshot UpgradeSnapshot(WorkspaceLayoutSnapshot layout, int sourceVersion,
         IReadOnlyList<string> additions)
     {
         if (!WorkspaceLayoutValidator.TryValidate(layout, out _, out var errorKey, sourceVersion))
@@ -100,7 +100,37 @@ internal static class WorkspaceLayoutMigration
             throw LocalizedExceptionText.Create(errorKey, message => new InvalidDataException(message));
         }
 
+        if (sourceVersion == 8 && !layout.HiddenPanelIds.Contains(WorkbenchPanelIds.SUPER_CHAT))
+        {
+            return layout with
+            {
+                Main = layout.Main is { } main ? InsertGuardPurchaseTab(main) : null,
+                FloatingWindows = layout.FloatingWindows.Select(floating => floating with
+                {
+                    Layout = InsertGuardPurchaseTab(floating.Layout)
+                }).ToList()
+            };
+        }
+
         return layout with { HiddenPanelIds = [.. layout.HiddenPanelIds, .. additions] };
+    }
+
+    private static WorkspaceLayoutNode InsertGuardPurchaseTab(WorkspaceLayoutNode node)
+    {
+        if (node.Kind == WorkspaceLayoutNodeKind.Split)
+        {
+            return node with { Children = node.Children.Select(InsertGuardPurchaseTab).ToList() };
+        }
+
+        var superChatIndex = node.PanelIds.IndexOf(WorkbenchPanelIds.SUPER_CHAT);
+        if (superChatIndex < 0)
+        {
+            return node;
+        }
+
+        var panelIds = new List<string>(node.PanelIds);
+        panelIds.Insert(superChatIndex + 1, WorkbenchPanelIds.GUARD_PURCHASE);
+        return node with { PanelIds = panelIds };
     }
 
     private static (double Live, double Tools) GetContentProportions(double liveWidth, double toolWidth)

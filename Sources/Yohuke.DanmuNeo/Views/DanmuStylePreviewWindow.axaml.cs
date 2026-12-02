@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
-using Yohuke.DanmuNeo.Models.Workspace;
 using Yohuke.DanmuNeo.Services;
 using Yohuke.DanmuNeo.ViewModels;
 using Yohuke.DanmuNeo.ViewModels.Items;
@@ -20,6 +19,7 @@ public partial class DanmuStylePreviewWindow : Window
     private readonly DanmuStylePreviewViewModel viewModel = new();
     private readonly FeedScrollController danmuScrollController;
     private readonly FeedScrollController superChatScrollController;
+    private readonly FeedScrollController guardPurchaseScrollController;
 
     /// <summary>
     /// 初始化离线预览样本并连接与正式房间相同的滚动行为。
@@ -34,10 +34,13 @@ public partial class DanmuStylePreviewWindow : Window
         danmuScrollController.Attach(viewModel.DanmuItems);
         superChatScrollController = new(SuperChatListBox);
         superChatScrollController.Attach(viewModel.SuperChats);
+        guardPurchaseScrollController = new(GuardPurchaseListBox);
+        guardPurchaseScrollController.Attach(viewModel.GuardPurchaseItems);
         Closed += (_, _) =>
         {
             danmuScrollController.Dispose();
             superChatScrollController.Dispose();
+            guardPurchaseScrollController.Dispose();
             viewModel.Dispose();
         };
         Opened += (_, _) =>
@@ -99,7 +102,10 @@ public partial class DanmuStylePreviewWindow : Window
 
     private void AddSuperChat_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        viewModel.AddSuperChat();
+        if (viewModel.AddSuperChat())
+        {
+            PaidFeedTabs.SelectedItem = SuperChatTab;
+        }
     }
 
     private async void FeedUserName_OnClick(object? sender, RoutedEventArgs e)
@@ -112,18 +118,12 @@ public partial class DanmuStylePreviewWindow : Window
         }
     }
 
-    private async void SuperChat_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { DataContext: SuperChatItem { IsGuardPurchase: true } item } &&
-            Clipboard is { } clipboard)
-        {
-            await clipboard.SetTextAsync(item.UserName);
-        }
-    }
-
     private void AddGuardPurchase_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        viewModel.AddGuardPurchase();
+        if (viewModel.AddGuardPurchase())
+        {
+            PaidFeedTabs.SelectedItem = GuardPurchaseTab;
+        }
     }
 
     private void ResetSamples_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

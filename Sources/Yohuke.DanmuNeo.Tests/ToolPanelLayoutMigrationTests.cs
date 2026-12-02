@@ -6,7 +6,7 @@ namespace Yohuke.DanmuNeo.Tests;
 /// <summary>验证工具面板逐版加入时不重排已有布局。</summary>
 public class ToolPanelLayoutMigrationTests
 {
-    /// <summary>每个历史版本按冻结的成员集合迁移，主树与浮窗及自定义预设保持原样。</summary>
+    /// <summary>原 SC 隐藏时，各版升级只增加隐藏面板，主树、浮窗和自定义预设保持原样。</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -15,12 +15,13 @@ public class ToolPanelLayoutMigrationTests
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
+    [InlineData(8)]
     public void HistoricalLayoutsOnlyGainHiddenToolPanels(int sourceVersion)
     {
         var members = GetHistoricalMembers(sourceVersion);
         var snapshot = new WorkspaceLayoutSnapshot
         {
-            Main = new() { PanelIds = [.. members.Where(id => id != "lyrics")], ActivePanelId = "composer" },
+            Main = new() { PanelIds = [.. members.Except(["lyrics", "superChat"])], ActivePanelId = "composer" },
             FloatingWindows =
             [
                 new()
@@ -29,6 +30,7 @@ public class ToolPanelLayoutMigrationTests
                     Bounds = new() { X = -800, Y = 60, Width = 600, Height = 480, Scaling = 2 }
                 }
             ],
+            HiddenPanelIds = ["superChat"],
             FocusedPanelId = "composer"
         };
         var old = new WorkspaceLayoutFile
@@ -46,8 +48,8 @@ public class ToolPanelLayoutMigrationTests
         Assert.Equal(JsonSerializer.Serialize(snapshot.Main), JsonSerializer.Serialize(upgraded.CurrentLayout.Main));
         Assert.Equal(JsonSerializer.Serialize(snapshot.FloatingWindows), JsonSerializer.Serialize(upgraded.CurrentLayout.FloatingWindows));
         Assert.Equal(snapshot.FocusedPanelId, upgraded.CurrentLayout.FocusedPanelId);
-        Assert.Equal(WorkbenchPanelIds.All.Except(members), upgraded.CurrentLayout.HiddenPanelIds);
-        Assert.Contains("redPocket", upgraded.CurrentLayout.HiddenPanelIds);
+        Assert.Equal(snapshot.HiddenPanelIds.Concat(WorkbenchPanelIds.All.Except(members)),
+            upgraded.CurrentLayout.HiddenPanelIds);
         var preset = Assert.Single(upgraded.UserPresets);
         Assert.Equal("我的布局", preset.Name);
         Assert.Equal(upgraded.CurrentLayout.HiddenPanelIds, preset.Layout.HiddenPanelIds);
@@ -70,12 +72,14 @@ public class ToolPanelLayoutMigrationTests
     [InlineData(6, false)]
     [InlineData(7, true)]
     [InlineData(7, false)]
+    [InlineData(8, true)]
+    [InlineData(8, false)]
     public void MigrationRejectsInvalidHistoricalMembership(int version, bool futureMember)
     {
         var members = GetHistoricalMembers(version).ToList();
         if (futureMember)
         {
-            members.Add("redPocket");
+            members.Add(version == 8 ? "guardPurchase" : "redPocket");
         }
         else
         {
@@ -94,6 +98,7 @@ public class ToolPanelLayoutMigrationTests
     [Theory]
     [InlineData(6)]
     [InlineData(7)]
+    [InlineData(8)]
     public void UpgradingAnAlreadyUpgradedLayoutIsIdempotent(int sourceVersion)
     {
         var members = GetHistoricalMembers(sourceVersion);
@@ -117,13 +122,14 @@ public class ToolPanelLayoutMigrationTests
 
         Assert.Same(upgraded, repeated);
         Assert.Equal(WorkspaceLayoutFile.CURRENT_VERSION, repeated.Version);
-        var additions = WorkbenchPanelIds.All.Except(members).ToArray();
+        var additions = WorkbenchPanelIds.ForVersion(8).Except(members).ToArray();
         Assert.Equal(additions, restored.CurrentLayout.HiddenPanelIds);
         Assert.Equal(additions, Assert.Single(restored.UserPresets).Layout.HiddenPanelIds);
+        Assert.Single(restored.CurrentLayout.Main!.PanelIds, id => id == WorkbenchPanelIds.GUARD_PURCHASE);
         Assert.Equal(encoded, WorkspaceLayoutSerializer.Serialize(restored));
     }
 
-    /// <summary>历史成员集合保持冻结，旧版校验会拒绝新增的红包面板。</summary>
+    /// <summary>历史成员集合保持冻结，各版本都拒绝尚未引入的面板。</summary>
     [Theory]
     [InlineData(1, 8)]
     [InlineData(2, 9)]
@@ -132,6 +138,7 @@ public class ToolPanelLayoutMigrationTests
     [InlineData(5, 12)]
     [InlineData(6, 13)]
     [InlineData(7, 14)]
+    [InlineData(8, 15)]
     public void HistoricalVersionValidationUsesFrozenPanelMembership(int version, int count)
     {
         var members = GetHistoricalMembers(version);
@@ -144,7 +151,7 @@ public class ToolPanelLayoutMigrationTests
         {
             Assert.True(WorkspaceLayoutValidator.TryValidate(snapshot, out error, legacy: true), error);
         }
-        snapshot.HiddenPanelIds.Add(WorkbenchPanelIds.RED_POCKET);
+        snapshot.HiddenPanelIds.Add(version == 8 ? WorkbenchPanelIds.GUARD_PURCHASE : WorkbenchPanelIds.RED_POCKET);
         Assert.False(WorkspaceLayoutValidator.TryValidate(snapshot, out _, out _, version));
     }
 
@@ -157,14 +164,14 @@ public class ToolPanelLayoutMigrationTests
         var members = GetHistoricalMembers(version);
         var selected = new WorkspaceLayoutSnapshot
         {
-            Main = new() { PanelIds = [.. members.Except(["workspace"])], ActivePanelId = "history" },
-            HiddenPanelIds = ["workspace"],
+            Main = new() { PanelIds = [.. members.Except(["workspace", "superChat"])], ActivePanelId = "history" },
+            HiddenPanelIds = ["workspace", "superChat"],
             FocusedPanelId = "history"
         };
         var other = new WorkspaceLayoutSnapshot
         {
-            Main = new() { PanelIds = [.. members.Except(["lyrics", "forwarding"])], ActivePanelId = "composer" },
-            HiddenPanelIds = ["forwarding", "lyrics"],
+            Main = new() { PanelIds = [.. members.Except(["lyrics", "forwarding", "superChat"])], ActivePanelId = "composer" },
+            HiddenPanelIds = ["forwarding", "superChat", "lyrics"],
             FocusedPanelId = "composer"
         };
         var original = new WorkspaceLayoutFile
@@ -197,6 +204,68 @@ public class ToolPanelLayoutMigrationTests
         }
     }
 
+    /// <summary>大航海迁移到主窗口或浮窗的 SC 标签后，保留布局几何、选中项与焦点。</summary>
+    [Fact]
+    public void GuardPurchaseFollowsSuperChatInCurrentLayoutAndFloatingPreset()
+    {
+        const string presetId = "floating-super-chat";
+        var tabs = new WorkspaceLayoutNode
+        {
+            PanelIds = ["danmu", "superChat", "history"],
+            ActivePanelId = "history",
+            Proportion = 0.65
+        };
+        var sibling = new WorkspaceLayoutNode { PanelIds = ["composer"], ActivePanelId = "composer", Proportion = 0.35 };
+        var split = new WorkspaceLayoutNode
+        {
+            Kind = WorkspaceLayoutNodeKind.Split,
+            Orientation = WorkspaceLayoutOrientation.Vertical,
+            Children = [sibling, tabs]
+        };
+        var docked = new WorkspaceLayoutSnapshot
+        {
+            Main = split,
+            HiddenPanelIds = [.. GetHistoricalMembers(8).Except(["danmu", "superChat", "history", "composer"])],
+            FocusedPanelId = "history"
+        };
+        var floating = new WorkspaceFloatingLayout
+        {
+            Layout = split,
+            Bounds = new() { X = -800, Y = 60, Width = 600, Height = 480, Scaling = 2 }
+        };
+        var floated = docked with { Main = null, FloatingWindows = [floating] };
+        var old = new WorkspaceLayoutFile
+        {
+            Version = 8,
+            CurrentPresetId = presetId,
+            CurrentLayout = docked,
+            UserPresets = [new() { Id = presetId, Name = "浮动 SC", Layout = floated }]
+        };
+
+        var migrated = WorkspaceLayoutSerializer.Deserialize(JsonSerializer.Serialize(old));
+        var restored = WorkspaceLayoutSerializer.Deserialize(WorkspaceLayoutSerializer.Serialize(migrated));
+
+        Assert.Equal(presetId, restored.CurrentPresetId);
+        var restoredPreset = Assert.Single(restored.UserPresets).Layout;
+        var restoredFloating = Assert.Single(restoredPreset.FloatingWindows);
+        Assert.Null(restoredPreset.Main);
+        Assert.Equal(floating.Bounds, restoredFloating.Bounds);
+        foreach (var layout in new[] { restored.CurrentLayout, restoredPreset })
+        {
+            Assert.Equal(docked.HiddenPanelIds, layout.HiddenPanelIds);
+            Assert.Equal("history", layout.FocusedPanelId);
+        }
+
+        foreach (var root in new[] { restored.CurrentLayout.Main!, restoredFloating.Layout })
+        {
+            Assert.Equal(split.Orientation, root.Orientation);
+            Assert.Equal([0.35, 0.65], root.Children.Select(child => child.Proportion));
+            Assert.Equal(["composer"], root.Children[0].PanelIds);
+            Assert.Equal(["danmu", "superChat", "guardPurchase", "history"], root.Children[1].PanelIds);
+            Assert.Equal("history", root.Children[1].ActivePanelId);
+        }
+    }
+
     private static string[] GetHistoricalMembers(int version)
     {
         return version switch
@@ -208,6 +277,7 @@ public class ToolPanelLayoutMigrationTests
             5 => ["workspace", "livePlayer", "composer", "superChat", "danmu", "history", "lyrics", "forwarding", "log", "moderation", "accountMedals", "liveCaptures"],
             6 => ["workspace", "livePlayer", "composer", "superChat", "danmu", "history", "lyrics", "forwarding", "log", "moderation", "accountMedals", "liveCaptures", "liveMarker"],
             7 => [.. GetHistoricalMembers(6), "gift"],
+            8 => [.. GetHistoricalMembers(7), "redPocket"],
             _ => throw new ArgumentOutOfRangeException(nameof(version))
         };
     }

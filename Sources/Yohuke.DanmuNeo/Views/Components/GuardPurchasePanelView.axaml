@@ -1,0 +1,33 @@
+<components:WorkbenchFeedListPanel xmlns="https://github.com/avaloniaui"
+                                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                   xmlns:workspace="clr-namespace:Yohuke.DanmuNeo.Models.Workspace"
+                                   xmlns:components="clr-namespace:Yohuke.DanmuNeo.Views.Components"
+                                   x:Class="Yohuke.DanmuNeo.Views.Components.GuardPurchasePanelView"
+                                   x:CompileBindings="True"
+                                   x:Name="Root">
+    <components:WorkbenchFeedListPanel.HeaderActionsTemplate>
+        <DataTemplate x:DataType="components:GuardPurchasePanelView">
+            <Button x:Name="GuardPurchaseScrollToLatestButton"
+                    Classes="dockChromeButton"
+                    Foreground="{DynamicResource AppMutedTextBrush}"
+                    ToolTip.Tip="{Loc Key=UI.GuardPurchasePanelView.ScrollToLatest}"
+                    AutomationProperties.Name="{Loc Key=UI.GuardPurchasePanelView.ScrollToLatest}"
+                    Command="{Binding ScrollToLatestCommand}">
+                <LucideIcon Kind="{Binding ScrollToLatestIconKind}" Width="16" Height="16" />
+            </Button>
+        </DataTemplate>
+    </components:WorkbenchFeedListPanel.HeaderActionsTemplate>
+    <Border Padding="{StaticResource WorkbenchPanelPadding}">
+        <Grid Classes.compactDanmu="{Binding #Root.Context.Application.IsCompactDanmuDisplay}">
+            <ListBox x:Name="GuardPurchaseListBox" Classes="feedList">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="workspace:GuardPurchaseItem">
+                        <components:GuardPurchaseCardView
+                            AvatarService="{Binding #Root.Context.Application.UserAvatars}"
+                            ShowAvatar="{Binding #Root.Context.Application.IsShowDanmuAvatars}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Border>
+</components:WorkbenchFeedListPanel>

@@ -1,7 +1,6 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Yohuke.DanmuCore.Apis.Models.Bilibili;
-using Yohuke.DanmuNeo.Models.Workspace;
 
 namespace Yohuke.DanmuNeo.Tests;
 
@@ -11,21 +10,22 @@ namespace Yohuke.DanmuNeo.Tests;
 public class LiveRoomFeedSocketTests
 {
     /// <summary>
-    /// 监听连接的大航海事件进入共享付费列表。
+    /// 同一监听连接的大航海和 SC 事件分别进入各自的列表。
     /// </summary>
     [AvaloniaFact]
-    public void GuardSocketEventReachesPaidFeed()
+    public void SocketEventsReachTheirOwnPaidFeeds()
     {
         var socket = new FakeLiveDanmuSocket { KeepRunning = true };
         using var context = new RoomModerationTestContext(new SequenceLiveDanmuSocketFactory(socket));
         context.Room.StartListening();
         socket.EmitGuardPurchase(CreatePurchase());
+        socket.EmitSuperChat(new() { MessageId = "sc-1", RoomId = "100", Content = "醒目留言" });
         Dispatcher.UIThread.RunJobs();
 
-        var item = Assert.Single(context.Room.SuperChats);
-        Assert.Equal(LivePaidEventKind.GuardPurchase, item.Kind);
+        var item = Assert.Single(context.Room.GuardPurchaseItems);
         Assert.Equal("上舰用户", item.UserName);
-        Assert.Equal("舰长", item.BadgeText);
+        Assert.Equal("舰长", item.GuardLevelName);
+        Assert.Equal("醒目留言", Assert.Single(context.Room.SuperChats).Content);
     }
 
     /// <summary>
@@ -43,7 +43,7 @@ public class LiveRoomFeedSocketTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Single(context.Room.DanmuItems);
-        Assert.Empty(context.Room.SuperChats);
+        Assert.Empty(context.Room.GuardPurchaseItems);
         Assert.False(context.Room.IsListening);
     }
 
@@ -65,7 +65,7 @@ public class LiveRoomFeedSocketTests
         newSocket.EmitGuardPurchase(CreatePurchase());
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Single(context.Room.SuperChats);
+        Assert.Single(context.Room.GuardPurchaseItems);
         Assert.Single(context.Room.DanmuItems);
         Assert.True(context.Room.IsListening);
         Assert.Equal("监听中", context.Room.ConnectionStatus);

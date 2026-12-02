@@ -183,7 +183,7 @@ public class LiveRoomHistoryTests
         socket.EmitGuardPurchase(Purchase("renewal", "second-purchase"));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(new[] { "buy", "renewal" }, room.SuperChats.Select(item => item.MessageId));
+        Assert.Equal(new[] { "buy", "renewal" }, room.GuardPurchaseItems.Select(item => item.MessageId));
         Assert.Equal(2, archive.Entries.Count);
         Assert.All(archive.Entries, entry => Assert.Equal("舰长 ×1", entry.Content));
 

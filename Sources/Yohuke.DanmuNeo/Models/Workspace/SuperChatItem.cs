@@ -1,68 +1,24 @@
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Yohuke.DanmuNeo.I18n;
-using Yohuke.DanmuNeo.Services;
 
 namespace Yohuke.DanmuNeo.Models.Workspace;
 
 /// <summary>
-/// Super Chat 与上舰记录的展示项。
+/// Super Chat 留言的展示项。
 /// </summary>
 public class SuperChatItem : ObservableObject
 {
-    private string guardLevelName = "";
     private string userName = "";
     private string priceText = "";
     private string content = "";
-
-    /// <summary>
-    /// 付费事件类型。
-    /// </summary>
-    public LivePaidEventKind Kind { get; set; }
-
-    /// <summary>
-    /// 是否为只展示用户名和档位的上舰记录。
-    /// </summary>
-    public bool IsGuardPurchase => Kind == LivePaidEventKind.GuardPurchase;
-
-    /// <summary>
-    /// 大航海档位名称；仅上舰记录使用。
-    /// </summary>
-    public string GuardLevelName
-    {
-        get => GuardLevel is >= 1 and <= 3
-            ? GuardPurchaseStyleService.GetLevelName(GuardLevel)
-            : guardLevelName;
-        set
-        {
-            if (SetProperty(ref guardLevelName, value))
-            {
-                OnPropertyChanged(nameof(BadgeText));
-            }
-        }
-    }
-
-    /// <summary>
-    /// 大航海档位；保留数值以支持现有记录即时切换语言。
-    /// </summary>
-    public int GuardLevel { get; set; }
-
-    /// <summary>
-    /// 事件右侧显示的金额或档位。
-    /// </summary>
-    public string BadgeText => IsGuardPurchase ? GuardLevelName : PriceText;
-
-    /// <summary>
-    /// 是否具有可插入同传输入框的留言内容。
-    /// </summary>
-    public bool CanInsertContent => Kind == LivePaidEventKind.SuperChat;
 
     /// <summary>
     /// SC 消息 ID。
     /// </summary>
     public string MessageId { get; set; } = "";
 
-    /// <summary>发送 SC 或购买大航海的用户 UID。</summary>
+    /// <summary>发送 SC 的用户 UID。</summary>
     public long UserUid { get; set; }
 
     /// <summary>
@@ -89,7 +45,6 @@ public class SuperChatItem : ObservableObject
         {
             if (SetProperty(ref priceText, value))
             {
-                OnPropertyChanged(nameof(BadgeText));
                 OnPropertyChanged(nameof(DetailLine));
             }
         }
@@ -111,13 +66,11 @@ public class SuperChatItem : ObservableObject
     public string DisplayTime => Time.ToLocalTime().ToString("HH:mm:ss");
 
     /// <summary>
-    /// 刷新由档位生成的显示文字。
+    /// 刷新预览金额的本地化显示。
     /// </summary>
     public void RefreshLocalization()
     {
-        OnPropertyChanged(nameof(GuardLevelName));
         OnPropertyChanged(nameof(PriceText));
-        OnPropertyChanged(nameof(BadgeText));
         OnPropertyChanged(nameof(DetailLine));
     }
 

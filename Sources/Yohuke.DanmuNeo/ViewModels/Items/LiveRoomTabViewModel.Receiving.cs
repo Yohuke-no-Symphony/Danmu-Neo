@@ -15,7 +15,8 @@ namespace Yohuke.DanmuNeo.ViewModels.Items;
 
 public partial class LiveRoomTabViewModel
 {
-    private const int MAX_RECENT_SUPER_CHAT_IDENTITIES = 512;
+    private const int MAX_RECENT_PAID_EVENT_IDENTITIES = 512;
+    private const int MAX_PAID_FEED_ITEMS = 100;
     private const int MAX_GIFT_ITEMS = 300;
     private const string DEFAULT_SUPER_CHAT_COLOR = "#2A60B2";
     private CancellationTokenSource? listenTokenSource;
@@ -24,6 +25,7 @@ public partial class LiveRoomTabViewModel
     private readonly Queue<string> recentSuperChatIdentityOrder = new();
     private readonly HashSet<string> recentGuardPurchaseIdentities = new(StringComparer.Ordinal);
     private readonly Queue<string> recentGuardPurchaseIdentityOrder = new();
+    private readonly ObservableCollection<GuardPurchaseItem> guardPurchaseItems = [];
     private readonly ObservableCollection<GiftFeedItem> giftItems = [];
     private readonly Dictionary<string, GiftFeedItem> giftComboItems = new(StringComparer.Ordinal);
     private string? listenerLogSource;
@@ -571,7 +573,7 @@ public partial class LiveRoomTabViewModel
 
         recentSuperChatIdentityOrder.Enqueue(identity);
 
-        while (recentSuperChatIdentityOrder.Count > MAX_RECENT_SUPER_CHAT_IDENTITIES)
+        while (recentSuperChatIdentityOrder.Count > MAX_RECENT_PAID_EVENT_IDENTITIES)
         {
             recentSuperChatIdentities.Remove(recentSuperChatIdentityOrder.Dequeue());
         }
@@ -586,7 +588,7 @@ public partial class LiveRoomTabViewModel
             BorderColor = CreateSuperChatBorderColor(message.BorderColor),
             Content = message.Content
         });
-        Trim(SuperChats, 100, oldestFirst: true);
+        Trim(SuperChats, MAX_PAID_FEED_ITEMS, oldestFirst: true);
     }
 
     private static string CreateSuperChatIdentity(BilibiliSuperChatMessage message)
@@ -639,23 +641,21 @@ public partial class LiveRoomTabViewModel
 
             recentGuardPurchaseIdentityOrder.Enqueue(identity);
 
-            while (recentGuardPurchaseIdentityOrder.Count > MAX_RECENT_SUPER_CHAT_IDENTITIES)
+            while (recentGuardPurchaseIdentityOrder.Count > MAX_RECENT_PAID_EVENT_IDENTITIES)
             {
                 recentGuardPurchaseIdentities.Remove(recentGuardPurchaseIdentityOrder.Dequeue());
             }
         }
 
-        SuperChats.Add(new()
+        guardPurchaseItems.Add(new()
         {
-            Kind = LivePaidEventKind.GuardPurchase,
             MessageId = message.MessageId,
             UserUid = message.Uid,
             Time = message.Timestamp > 0 ? DateTimeOffset.FromUnixTimeSeconds(message.Timestamp) : DateTimeOffset.Now,
             UserName = message.UserName,
-            GuardLevel = message.GuardLevel,
-            BorderColor = GuardPurchaseStyleService.GetBorderColor(message.GuardLevel)
+            GuardLevel = message.GuardLevel
         });
-        Trim(SuperChats, 100, oldestFirst: true);
+        Trim(guardPurchaseItems, MAX_PAID_FEED_ITEMS, oldestFirst: true);
         return true;
     }
 

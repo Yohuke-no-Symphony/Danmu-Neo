@@ -8,7 +8,7 @@ using Yohuke.DanmuNeo.Windowing;
 namespace Yohuke.DanmuNeo.Views.Components;
 
 /// <summary>
-/// 独立 SC 与上舰消息面板。
+/// 独立的 SC 消息面板。
 /// </summary>
 public partial class SuperChatPanelView : WorkbenchFeedListPanel
 {
@@ -33,18 +33,9 @@ public partial class SuperChatPanelView : WorkbenchFeedListPanel
         return room?.SuperChats;
     }
 
-    private async void SuperChat_OnClick(object? sender, RoutedEventArgs e)
+    private void SuperChat_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: SuperChatItem item } button)
-        {
-            return;
-        }
-
-        if (item.IsGuardPurchase)
-        {
-            await FeedInteractions.CopyAsync(item.UserName);
-        }
-        else if (item.CanInsertContent)
+        if (sender is Button { DataContext: SuperChatItem item } button)
         {
             FeedInteractions.Insert(button, item);
         }

@@ -35,7 +35,7 @@ public class WorkspaceLayoutPresetsTests
     }
 
     /// <summary>
-    /// 默认布局保留独立 SC 和含其余信息视图的标签组。
+    /// 默认布局将大航海放在 SC 旁，同时保留其余信息视图的标签组。
     /// </summary>
     [Fact]
     public void DefaultLayoutGroupsSecondaryViewsBelowSuperChat()
@@ -45,7 +45,8 @@ public class WorkspaceLayoutPresetsTests
 
         Assert.Equal(WorkspaceLayoutOrientation.Vertical, right.Orientation);
         Assert.Equal(new[] { 0.3, 0.7 }, right.Children.Select(child => child.Proportion));
-        Assert.Equal([WorkbenchPanelIds.SUPER_CHAT], right.Children[0].PanelIds);
+        Assert.Equal([WorkbenchPanelIds.SUPER_CHAT, WorkbenchPanelIds.GUARD_PURCHASE], right.Children[0].PanelIds);
+        Assert.Equal(WorkbenchPanelIds.SUPER_CHAT, right.Children[0].ActivePanelId);
         Assert.Equal(new[]
         {
             WorkbenchPanelIds.DANMU, WorkbenchPanelIds.GIFT, WorkbenchPanelIds.RED_POCKET,
@@ -70,6 +71,8 @@ public class WorkspaceLayoutPresetsTests
         {
             WorkbenchPanelIds.SUPER_CHAT, WorkbenchPanelIds.DANMU, WorkbenchPanelIds.HISTORY
         }, right.Children.Select(child => child.PanelIds[0]));
+        Assert.Equal([WorkbenchPanelIds.SUPER_CHAT, WorkbenchPanelIds.GUARD_PURCHASE], right.Children[0].PanelIds);
+        Assert.Equal(WorkbenchPanelIds.SUPER_CHAT, right.Children[0].ActivePanelId);
         Assert.Equal([WorkbenchPanelIds.HISTORY, WorkbenchPanelIds.LIVE_MARKER, WorkbenchPanelIds.LOG,
             WorkbenchPanelIds.MODERATION, WorkbenchPanelIds.ACCOUNT_MEDALS], right.Children[2].PanelIds);
         Assert.Equal(new[] { WorkbenchPanelIds.LYRICS, WorkbenchPanelIds.FORWARDING, WorkbenchPanelIds.LIVE_CAPTURES,
@@ -91,7 +94,7 @@ public class WorkspaceLayoutPresetsTests
         Assert.Equal([WorkbenchPanelIds.LIVE_PLAYER], right.Children[0].PanelIds);
         Assert.Equal(new[]
         {
-            WorkbenchPanelIds.DANMU, WorkbenchPanelIds.SUPER_CHAT,
+            WorkbenchPanelIds.DANMU, WorkbenchPanelIds.SUPER_CHAT, WorkbenchPanelIds.GUARD_PURCHASE,
             WorkbenchPanelIds.HISTORY, WorkbenchPanelIds.LIVE_MARKER, secondaryToolId, WorkbenchPanelIds.LOG,
             WorkbenchPanelIds.MODERATION, WorkbenchPanelIds.ACCOUNT_MEDALS
         }, right.Children[1].PanelIds);

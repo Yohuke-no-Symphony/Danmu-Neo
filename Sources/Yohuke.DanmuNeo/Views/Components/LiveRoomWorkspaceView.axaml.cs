@@ -18,6 +18,7 @@ public partial class LiveRoomWorkspaceView : UserControl, IDisposable
     private WorkbenchShortcutRouter? shortcuts;
     private Window? attachedWindow;
     private TabControl? tools;
+    private TabControl? paidFeedTabs;
     private bool isDisposed;
     private readonly List<IDisposable> localizedTabs = new();
 
@@ -37,7 +38,7 @@ public partial class LiveRoomWorkspaceView : UserControl, IDisposable
     }
 
     /// <summary>
-    /// 组合共享上下文中的七个独立面板。
+    /// 组合共享上下文中的业务面板。
     /// </summary>
     public LiveRoomWorkspaceView(WorkbenchContext context) : this()
     {
@@ -60,7 +61,20 @@ public partial class LiveRoomWorkspaceView : UserControl, IDisposable
         Grid.SetColumn(splitter, 1);
         WorkspaceColumns.Children.Add(splitter);
         var feed = new Grid { RowDefinitions = new("35*,4,65*") };
-        feed.Children.Add(WorkbenchPanels.SuperChat);
+        paidFeedTabs = new()
+        {
+            Name = "PaidFeedTabs",
+            Padding = new(0),
+            HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+            Items =
+            {
+                CreateToolTab("Workbench.Panel.SuperChat", WorkbenchPanels.SuperChat),
+                CreateToolTab("Workbench.Panel.GuardPurchase", WorkbenchPanels.GuardPurchase)
+            },
+            SelectedIndex = 0
+        };
+        feed.Children.Add(paidFeedTabs);
         feed.Children.Add(WorkbenchPanels.Danmu);
         Grid.SetRow(WorkbenchPanels.Danmu, 2);
         var feedSplitter = new GridSplitter
@@ -86,6 +100,7 @@ public partial class LiveRoomWorkspaceView : UserControl, IDisposable
         WorkspaceColumns.Children.Add(toolBorder);
         var names = new NameScope();
         names.Register("WorkspaceColumns", WorkspaceColumns);
+        names.Register("PaidFeedTabs", paidFeedTabs);
         RegisterNames(names, WorkbenchPanels.Composer,
             "InputDraftTextBox", "ComposerMarkSelector", "DraftSendErrorText", "DanmuColorSelector", "DanmuModeSelector");
         RegisterNames(names, WorkbenchPanels.Danmu, "DanmuScrollViewer", "DanmuItemsControl");
@@ -194,8 +209,18 @@ public partial class LiveRoomWorkspaceView : UserControl, IDisposable
                 WorkbenchPanelIds.HISTORY => 1,
                 WorkbenchPanelIds.LYRICS => 2,
                 WorkbenchPanelIds.FORWARDING => 3,
-                WorkbenchPanelIds.DANMU or WorkbenchPanelIds.SUPER_CHAT => 0,
+                WorkbenchPanelIds.DANMU or WorkbenchPanelIds.SUPER_CHAT or WorkbenchPanelIds.GUARD_PURCHASE => 0,
                 _ => tools.SelectedIndex
+            };
+        }
+
+        if (paidFeedTabs is not null)
+        {
+            paidFeedTabs.SelectedIndex = panelId switch
+            {
+                WorkbenchPanelIds.SUPER_CHAT => 0,
+                WorkbenchPanelIds.GUARD_PURCHASE => 1,
+                _ => paidFeedTabs.SelectedIndex
             };
         }
     }

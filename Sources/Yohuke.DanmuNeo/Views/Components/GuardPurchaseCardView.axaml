@@ -1,0 +1,41 @@
+<Button xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="clr-namespace:Yohuke.DanmuNeo.Views.Components"
+        xmlns:workspace="clr-namespace:Yohuke.DanmuNeo.Models.Workspace"
+        x:Class="Yohuke.DanmuNeo.Views.Components.GuardPurchaseCardView"
+        x:DataType="workspace:GuardPurchaseItem"
+        x:CompileBindings="True"
+        x:Name="Card"
+        Classes="scFeedButton guardPurchase"
+        Cursor="Hand"
+        HorizontalAlignment="Stretch"
+        HorizontalContentAlignment="Stretch"
+        AutomationProperties.Name="{Binding UserName}"
+        ToolTip.Tip="{Loc Key=UI.MainWindowStyles.CopyUserName}"
+        Click="CopyUserName_OnClick">
+    <Border Classes="scFeedCard" BorderThickness="2">
+        <Border.BorderBrush>
+            <SolidColorBrush Color="{Binding BorderColor}" />
+        </Border.BorderBrush>
+        <Grid Classes="scFeedLayout" ColumnDefinitions="*,Auto" ColumnSpacing="8" RowSpacing="0">
+            <Grid ColumnDefinitions="Auto,*" ClipToBounds="True">
+                <components:UserAvatarView UserUid="{Binding UserUid}"
+                                           AvatarService="{Binding #Card.AvatarService}"
+                                           ShowAvatar="{Binding #Card.ShowAvatar}"
+                                           Margin="0,0,6,0" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding UserName}"
+                           Classes="danmuFeedUser"
+                           TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <TextBlock Grid.Column="1"
+                       Text="{Binding GuardLevelName}"
+                       Classes="scFeedPrice"
+                       VerticalAlignment="Center">
+                <TextBlock.Foreground>
+                    <SolidColorBrush Color="{Binding BorderColor}" />
+                </TextBlock.Foreground>
+            </TextBlock>
+        </Grid>
+    </Border>
+</Button>

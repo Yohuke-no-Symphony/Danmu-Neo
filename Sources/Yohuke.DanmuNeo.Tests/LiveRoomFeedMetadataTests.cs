@@ -1,6 +1,5 @@
 using Avalonia.Media;
 using Yohuke.DanmuCore.Apis.Models.Bilibili;
-using Yohuke.DanmuNeo.Models.Workspace;
 
 namespace Yohuke.DanmuNeo.Tests;
 
@@ -34,13 +33,13 @@ public class LiveRoomFeedMetadataTests
     }
 
     /// <summary>
-    /// 三个上舰档位和 SC 保持各自展示语义，并且上舰不能插入输入框。
+    /// 三个上舰档位和 SC 分别进入各自的实时列表。
     /// </summary>
     [Theory]
     [InlineData(1, "总督", "#E89539")]
     [InlineData(2, "提督", "#B45AB8")]
     [InlineData(3, "舰长", "#3171D2")]
-    public void GuardAndSuperChatShareListWithoutMixingMeaning(int level, string label, string color)
+    public void GuardAndSuperChatPopulateSeparateFeeds(int level, string label, string color)
     {
         using var context = new RoomModerationTestContext();
         context.Room.AddSuperChat(new()
@@ -53,20 +52,38 @@ public class LiveRoomFeedMetadataTests
             RoomId = "100", Uid = 42, UserName = "上舰用户", GuardLevel = level, Timestamp = 1800000001, Quantity = 1
         });
 
-        Assert.Equal(2, context.Room.SuperChats.Count);
-        var purchase = context.Room.SuperChats[1];
-        Assert.Equal(LivePaidEventKind.GuardPurchase, purchase.Kind);
-        Assert.Equal(label, purchase.BadgeText);
+        var purchase = Assert.Single(context.Room.GuardPurchaseItems);
+        Assert.Equal(label, purchase.GuardLevelName);
         Assert.Equal(Color.Parse(color), purchase.BorderColor);
         Assert.Equal("上舰用户", purchase.UserName);
-        Assert.Empty(purchase.PriceText);
-        Assert.Empty(purchase.Content);
-        Assert.False(purchase.CanInsertContent);
-        Assert.Equal("¥30", context.Room.SuperChats[0].BadgeText);
-        context.Room.CopySuperChat(purchase);
-        Assert.Empty(context.Room.InputDraft);
-        context.Room.CopySuperChat(context.Room.SuperChats[0]);
+        var superChat = Assert.Single(context.Room.SuperChats);
+        Assert.Equal("¥30", superChat.PriceText);
+        context.Room.CopySuperChat(superChat);
         Assert.Contains("留言", context.Room.InputDraft);
+    }
+
+    /// <summary>大量上舰记录和 SC 分别淘汰各自最早的记录。</summary>
+    [Fact]
+    public void PaidFeedsKeepIndependentRetentionLimits()
+    {
+        using var context = new RoomModerationTestContext();
+
+        for (var index = 0; index <= 100; index++)
+        {
+            context.Room.AddSuperChat(new() { MessageId = $"sc-{index}", RoomId = "100" });
+            context.Room.AddGuardPurchase(new()
+            {
+                MessageId = $"guard-{index}", RoomId = "100", Uid = 42, GuardLevel = 3,
+                Timestamp = 1800000000 + index
+            });
+        }
+
+        Assert.Equal(100, context.Room.SuperChats.Count);
+        Assert.Equal("sc-1", context.Room.SuperChats[0].MessageId);
+        Assert.Equal("sc-100", context.Room.SuperChats[^1].MessageId);
+        Assert.Equal(100, context.Room.GuardPurchaseItems.Count);
+        Assert.Equal("guard-1", context.Room.GuardPurchaseItems[0].MessageId);
+        Assert.Equal("guard-100", context.Room.GuardPurchaseItems[^1].MessageId);
     }
 
     /// <summary>
@@ -82,10 +99,10 @@ public class LiveRoomFeedMetadataTests
         };
         context.Room.AddGuardPurchase(purchase);
         context.Room.AddGuardPurchase(purchase);
-        Assert.Single(context.Room.SuperChats);
+        Assert.Single(context.Room.GuardPurchaseItems);
         purchase.Timestamp++;
         context.Room.AddGuardPurchase(purchase);
-        Assert.Equal(2, context.Room.SuperChats.Count);
+        Assert.Equal(2, context.Room.GuardPurchaseItems.Count);
     }
 
     /// <summary>
@@ -98,6 +115,6 @@ public class LiveRoomFeedMetadataTests
         var before = DateTimeOffset.Now;
         context.Room.AddGuardPurchase(new() { RoomId = "100", Uid = 42, UserName = "用户", GuardLevel = 3 });
 
-        Assert.InRange(context.Room.SuperChats.Single().Time, before, DateTimeOffset.Now);
+        Assert.InRange(Assert.Single(context.Room.GuardPurchaseItems).Time, before, DateTimeOffset.Now);
     }
 }

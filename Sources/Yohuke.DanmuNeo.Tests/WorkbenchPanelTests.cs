@@ -29,6 +29,7 @@ public class WorkbenchPanelTests
     [InlineData(WorkbenchPanelIds.GIFT)]
     [InlineData(WorkbenchPanelIds.RED_POCKET)]
     [InlineData(WorkbenchPanelIds.SUPER_CHAT)]
+    [InlineData(WorkbenchPanelIds.GUARD_PURCHASE)]
     [InlineData(WorkbenchPanelIds.HISTORY)]
     [InlineData(WorkbenchPanelIds.LYRICS)]
     [InlineData(WorkbenchPanelIds.FORWARDING)]
@@ -451,6 +452,7 @@ public class WorkbenchPanelTests
     [AvaloniaTheory]
     [InlineData(WorkbenchPanelIds.DANMU)]
     [InlineData(WorkbenchPanelIds.SUPER_CHAT)]
+    [InlineData(WorkbenchPanelIds.GUARD_PURCHASE)]
     [InlineData(WorkbenchPanelIds.GIFT)]
     [InlineData(WorkbenchPanelIds.RED_POCKET)]
     public void FeedDirectionReordersItemsAndChangesLatestAction(string panelId)
@@ -531,6 +533,13 @@ public class WorkbenchPanelTests
             case WorkbenchPanelIds.SUPER_CHAT:
                 room.AddSuperChat(new() { RoomId = "100", MessageId = $"sc-{index}", Content = content });
                 return room.SuperChats[^1];
+            case WorkbenchPanelIds.GUARD_PURCHASE:
+                room.AddGuardPurchase(new()
+                {
+                    RoomId = "100", MessageId = $"guard-{index}", Timestamp = 1800000000 + index,
+                    Uid = 42, GuardLevel = 3, UserName = content
+                });
+                return room.GuardPurchaseItems[^1];
             case WorkbenchPanelIds.GIFT:
                 room.AddGift(new() { RoomId = "100", Uid = 42, UserName = content, GiftName = "小电视", Quantity = 1 });
                 return room.GiftItems[^1];
@@ -557,6 +566,6 @@ public class WorkbenchPanelTests
     {
         return panel.GetVisualDescendants().OfType<Button>().First(button =>
             button.Classes.Contains("danmuFeedButton") ||
-            button.Classes.Contains("scFeedButton") && button.DataContext is SuperChatItem { CanInsertContent: true });
+            button.Classes.Contains("scFeedButton") && button.DataContext is SuperChatItem);
     }
 }

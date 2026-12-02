@@ -252,8 +252,7 @@ public class SuperChatScrollToLatestTests
         {
             room.SuperChats.Add(new()
             {
-                Kind = index % 5 == 0 ? LivePaidEventKind.GuardPurchase : LivePaidEventKind.SuperChat,
-                UserName = $"用户 {index}", Content = $"历史 SC {index}", PriceText = "¥30", GuardLevel = 3
+                UserName = $"用户 {index}", Content = $"历史 SC {index}", PriceText = "¥30"
             });
         }
     }
