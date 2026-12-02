@@ -32,7 +32,7 @@
                 <Grid x:Name="RoomHeaderRegion" Grid.Column="2" Margin="8,0"
                       IsVisible="{Binding !!SelectedWorkspace.SelectedRoom}">
                     <Grid x:Name="RoomHeader"
-                          DataContext="{Binding SelectedWorkspace.SelectedRoom, DataType=viewModels:MainWindowViewModel}"
+                          DataContext="{Binding #Root.((viewModels:MainWindowViewModel)DataContext).SelectedWorkspace.SelectedRoom}"
                           x:DataType="items:LiveRoomTabViewModel"
                           ColumnDefinitions="Auto,*,Auto,Auto"
                           ColumnSpacing="10"

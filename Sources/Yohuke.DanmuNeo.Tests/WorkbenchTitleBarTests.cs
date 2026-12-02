@@ -263,15 +263,17 @@ public class WorkbenchTitleBarTests
     }
 
     /// <summary>
-    /// 原生按钮中心在最小标题行的上下两侧时，文字、菜单和操作按钮仍与其中心对齐。
+    /// 在完整显示操作按钮的前提下，文字、菜单和操作按钮跟随原生红绿灯的中线。
     /// </summary>
     [AvaloniaTheory]
-    [InlineData(19, false)]
-    [InlineData(19, true)]
-    [InlineData(27, false)]
-    [InlineData(27, true)]
-    [InlineData(26.25, true)]
-    public async Task CaptionContentFollowsMeasuredNativeButtonCenter(double center, bool windowMenu)
+    [InlineData(14, 18, false)]
+    [InlineData(14, 18, true)]
+    [InlineData(19, 19, false)]
+    [InlineData(19, 19, true)]
+    [InlineData(27, 27, false)]
+    [InlineData(27, 27, true)]
+    [InlineData(26.25, 26.25, true)]
+    public async Task CaptionContentFollowsNativeCenterWhenControlsFit(double nativeCenter, double contentCenter, bool windowMenu)
     {
         using var context = new WorkspaceSidebarTestContext(240);
         context.ViewModel.Settings.WindowWidth = 980;
@@ -283,9 +285,9 @@ public class WorkbenchTitleBarTests
             main.Show();
             await main.Initialization;
             var title = main.GetVisualDescendants().OfType<TitleBarView>().Single();
-            var caption = new Rect(14, center - 7, 52, 14);
+            var caption = new Rect(14, nativeCenter - 7, 52, 14);
             title.Height = MacOsCaptionGeometry.GetTitleBarHeight(42, caption);
-            title.CaptionInsets = MacOsCaptionGeometry.GetCaptionInsets(caption, title.Height);
+            title.CaptionInsets = MacOsCaptionGeometry.GetCaptionInsets(caption, title.Height, 36);
             PumpLayout(main);
 
             var content = title.GetVisualDescendants().OfType<Grid>().Single(grid => grid.Classes.Contains("titleBar"));
@@ -293,18 +295,25 @@ public class WorkbenchTitleBarTests
             var pin = title.FindControl<Button>("PinButton")!;
             var menu = main.FindControl<Menu>("WindowMenu")!;
             var roundingTolerance = 0.5 / main.RenderScaling;
-            Assert.InRange(Math.Abs(GetBounds(content, main).Center.Y - center), 0, roundingTolerance);
-            Assert.InRange(Math.Abs(GetBounds(name, main).Center.Y - center), 0, roundingTolerance);
-            Assert.InRange(Math.Abs(GetBounds(pin, main).Center.Y - center), 0, roundingTolerance);
+            Assert.InRange(Math.Abs(GetBounds(content, main).Center.Y - contentCenter), 0, roundingTolerance);
+            Assert.InRange(Math.Abs(GetBounds(name, main).Center.Y - contentCenter), 0, roundingTolerance);
+            Assert.InRange(Math.Abs(GetBounds(pin, main).Center.Y - contentCenter), 0, roundingTolerance);
             Assert.Equal(32, pin.Bounds.Height);
 
             if (menu.IsVisible)
             {
-                Assert.InRange(Math.Abs(GetBounds(menu, main).Center.Y - center), 0, roundingTolerance);
+                Assert.InRange(Math.Abs(GetBounds(menu, main).Center.Y - contentCenter), 0, roundingTolerance);
             }
 
             var listen = title.FindControl<Button>("ListenToggleButton")!;
-            Assert.InRange(Math.Abs(GetBounds(listen, main).Center.Y - center), 0, roundingTolerance);
+            Assert.InRange(Math.Abs(GetBounds(listen, main).Center.Y - contentCenter), 0, roundingTolerance);
+            var contentBounds = GetBounds(content, main);
+            foreach (var action in new[] { listen, pin })
+            {
+                var actionBounds = GetBounds(action, main);
+                Assert.InRange(actionBounds.Top, contentBounds.Top + 2, contentBounds.Bottom);
+                Assert.InRange(actionBounds.Bottom, contentBounds.Top, contentBounds.Bottom - 2);
+            }
         }
         finally
         {

@@ -4,6 +4,7 @@
                                xmlns:items="clr-namespace:Yohuke.DanmuNeo.ViewModels.Items"
                                xmlns:converters="using:Avalonia.Data.Converters"
                                x:Class="Yohuke.DanmuNeo.Views.Components.LiveMarkerPanelView"
+                               x:Name="Root"
                                x:DataType="items:LiveRoomTabViewModel"
                                x:CompileBindings="True">
     <components:WorkbenchRoomPanel.Styles>
@@ -21,7 +22,7 @@
     </components:WorkbenchRoomPanel.Styles>
     <Border Padding="{StaticResource WorkbenchPanelPadding}">
         <Grid x:Name="MarkerContent"
-              DataContext="{Binding LiveMarker, DataType=items:LiveRoomTabViewModel}"
+              DataContext="{Binding #Root.((items:LiveRoomTabViewModel)DataContext).LiveMarker}"
               x:DataType="items:LiveMarkerViewModel"
               RowDefinitions="Auto,*,Auto"
               RowSpacing="8">

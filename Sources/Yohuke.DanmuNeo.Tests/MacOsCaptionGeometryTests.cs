@@ -90,7 +90,7 @@ public sealed class MacOsCaptionGeometryTests
 
         Assert.Equal(default(Rect), bounds);
         Assert.Equal(42, MacOsCaptionGeometry.GetTitleBarHeight(42, bounds));
-        Assert.Equal(default(Thickness), MacOsCaptionGeometry.GetCaptionInsets(bounds, 42));
+        Assert.Equal(default(Thickness), MacOsCaptionGeometry.GetCaptionInsets(bounds, 42, 36));
     }
 
     /// <summary>
@@ -114,25 +114,25 @@ public sealed class MacOsCaptionGeometryTests
     }
 
     /// <summary>
-    /// 最小行高和向上取整产生的剩余高度由底部内距消除，按钮和内容中线保持一致。
+    /// 优先对齐红绿灯中线，紧凑标题栏仍保留按钮所需的纵向空间。
     /// </summary>
     [Theory]
+    [InlineData(6, 7, 42, 20, 6)]
     [InlineData(6, 12, 42, 20, 4)]
     [InlineData(6, 20, 42, 20, 0)]
     [InlineData(62, 20.25, 42, 76, 0.5)]
     [InlineData(62, 20.5, 42, 76, 0)]
     [InlineData(-30, 20.25, 42, 0, 0.5)]
     [InlineData(6, 12, 42.5, 20, 4.5)]
-    public void CaptionInsetsAlignNativeAndContentCenters(double left, double top, double minimum,
+    public void CaptionInsetsKeepNativeAlignmentWhenContentFits(double left, double top, double minimum,
         double expectedLeftInset, double expectedBottomInset)
     {
         var bounds = new Rect(left, top, 14, 14);
         var titleHeight = MacOsCaptionGeometry.GetTitleBarHeight(minimum, bounds);
 
-        var insets = MacOsCaptionGeometry.GetCaptionInsets(bounds, titleHeight);
+        var insets = MacOsCaptionGeometry.GetCaptionInsets(bounds, titleHeight, 36);
 
         Assert.Equal(new Thickness(expectedLeftInset, 0, 0, expectedBottomInset), insets);
-        Assert.Equal(bounds.Center.Y, (titleHeight - insets.Bottom) / 2);
     }
 
     /// <summary>
@@ -158,7 +158,7 @@ public sealed class MacOsCaptionGeometryTests
         var bounds = new Rect(6, top, width, height);
 
         Assert.Equal(42.5, MacOsCaptionGeometry.GetTitleBarHeight(42.5, bounds));
-        Assert.Equal(default(Thickness), MacOsCaptionGeometry.GetCaptionInsets(bounds, 42.5));
+        Assert.Equal(default(Thickness), MacOsCaptionGeometry.GetCaptionInsets(bounds, 42.5, 36));
     }
 
     /// <summary>
@@ -173,7 +173,7 @@ public sealed class MacOsCaptionGeometryTests
     {
         var bounds = new Rect(left, 12, width, 14);
 
-        Assert.Equal(default(Thickness), MacOsCaptionGeometry.GetCaptionInsets(bounds, 42));
+        Assert.Equal(default(Thickness), MacOsCaptionGeometry.GetCaptionInsets(bounds, 42, 36));
     }
 
     /// <summary>
@@ -192,9 +192,9 @@ public sealed class MacOsCaptionGeometryTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             MacOsCaptionGeometry.GetTitleBarHeight(minimum, default));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            MacOsCaptionGeometry.GetCaptionInsets(new(6, 20, 14, 14), minimum));
+            MacOsCaptionGeometry.GetCaptionInsets(new(6, 20, 14, 14), minimum, 36));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            MacOsCaptionGeometry.GetCaptionInsets(default, minimum));
+            MacOsCaptionGeometry.GetCaptionInsets(default, minimum, 36));
     }
 
     /// <summary>
