@@ -23,6 +23,8 @@ public class MarkGroupCycleTests
         await viewModel.CycleWorkspaceMarkGroupAsync();
         Assert.Equal("c", viewModel.SelectedWorkspaceMarkGroup.Id);
         await viewModel.CycleWorkspaceMarkGroupAsync();
+        Assert.Equal(MarkSymbolService.DEFAULT_FORWARD_GROUP_ID, viewModel.SelectedWorkspaceMarkGroup.Id);
+        await viewModel.CycleWorkspaceMarkGroupAsync();
         Assert.Equal("a", viewModel.SelectedWorkspaceMarkGroup.Id);
         await viewModel.CycleWorkspaceMarkGroupAsync();
         var loaded = context.StateService.Load();
@@ -38,7 +40,7 @@ public class MarkGroupCycleTests
     public async Task RapidCyclesRetainEveryTransition()
     {
         using var context = new MarkGroupCycleTestContext();
-        var tasks = Enumerable.Range(0, 8).Select(_ => context.ViewModel.CycleWorkspaceMarkGroupAsync()).ToList();
+        var tasks = Enumerable.Range(0, 10).Select(_ => context.ViewModel.CycleWorkspaceMarkGroupAsync()).ToList();
         Assert.Equal("c", context.ViewModel.SelectedWorkspaceMarkGroup!.Id);
         await Task.WhenAll(tasks);
 
@@ -53,15 +55,15 @@ public class MarkGroupCycleTests
     {
         using var context = new MarkGroupCycleTestContext();
         var viewModel = context.ViewModel;
-        var tasks = Enumerable.Range(0, 4).Select(_ => viewModel.CycleWorkspaceMarkGroupAsync()).ToList();
+        var tasks = Enumerable.Range(0, 5).Select(_ => viewModel.CycleWorkspaceMarkGroupAsync()).ToList();
         viewModel.SelectedWorkspace = viewModel.Workspaces[1];
         tasks.Add(viewModel.CycleWorkspaceMarkGroupAsync());
-        Assert.Equal("a", viewModel.SelectedWorkspaceMarkGroup!.Id);
+        Assert.Equal(MarkSymbolService.DEFAULT_FORWARD_GROUP_ID, viewModel.SelectedWorkspaceMarkGroup!.Id);
         await Task.WhenAll(tasks);
         var loaded = context.StateService.Load();
 
         Assert.Equal("b", loaded.Workspaces[0].SelectedMarkGroupId);
-        Assert.Equal("a", loaded.Workspaces[1].SelectedMarkGroupId);
+        Assert.Equal(MarkSymbolService.DEFAULT_FORWARD_GROUP_ID, loaded.Workspaces[1].SelectedMarkGroupId);
     }
 
     /// <summary>

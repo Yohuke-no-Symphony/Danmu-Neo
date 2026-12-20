@@ -8,7 +8,7 @@ public sealed class DanmuForwardRuleClipboardPackage
     /// <summary>
     /// 转发规则剪贴板格式标识。
     /// </summary>
-    public const string FORMAT = "Yohuke.DanmuNeo.ForwardRules";
+    public const string FORMAT = "Yohuke.DanmuNeo.ForwardRules.ClipBoardFormat";
 
     /// <summary>
     /// 当前支持的剪贴板格式版本。

@@ -126,7 +126,7 @@ public partial class WorkspaceViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 添加直播间。
     /// </summary>
-    public LiveRoomTabViewModel AddRoom(string roomId, string roomName, string ownerUid = "")
+    public LiveRoomTabViewModel AddRoom(string roomId, string roomName, string ownerUid = "", bool select = true)
     {
         ObjectDisposedException.ThrowIf(isDisposed, this);
         var roomState = new LiveRoomTabState
@@ -139,7 +139,10 @@ public partial class WorkspaceViewModel : ViewModelBase, IDisposable
         State.LiveRooms.Add(roomState);
         var room = new LiveRoomTabViewModel(roomState);
         Rooms.Add(room);
-        SelectedRoom = room;
+        if (select)
+        {
+            SelectedRoom = room;
+        }
         OnPropertyChanged(nameof(RoomCountText));
         RefreshRoomSelection();
         return room;
@@ -148,7 +151,7 @@ public partial class WorkspaceViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 删除直播间。
     /// </summary>
-    public void RemoveRoom(LiveRoomTabViewModel room)
+    public void RemoveRoom(LiveRoomTabViewModel room, bool preserveSelection = false)
     {
         if (!Rooms.Contains(room))
         {
@@ -158,7 +161,10 @@ public partial class WorkspaceViewModel : ViewModelBase, IDisposable
         room.Dispose();
         State.LiveRooms.Remove(room.State);
         Rooms.Remove(room);
-        SelectedRoom = Rooms.FirstOrDefault();
+        if (!preserveSelection || SelectedRoom == room)
+        {
+            SelectedRoom = Rooms.FirstOrDefault();
+        }
         OnPropertyChanged(nameof(RoomCountText));
         RefreshRoomSortOrder();
         RefreshRoomSelection();

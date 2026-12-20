@@ -81,7 +81,7 @@ public sealed class ServiceLocalizationTests
         using var language = new LocalizationTestScope();
         Localization.SetLanguage(languageID);
         const string TEXT = """
-            {"Format":"Yohuke.DanmuNeo.ForwardRules","Version":1,"Rules":[null]}
+            {"Format":"Yohuke.DanmuNeo.ForwardRules.ClipBoardFormat","Version":1,"Rules":[null]}
             """;
 
         var error = Assert.Throws<InvalidDataException>(() => DanmuForwardRuleClipboardService.Deserialize(TEXT));
@@ -299,7 +299,7 @@ public sealed class ServiceLocalizationTests
     /// </summary>
     [AvaloniaTheory]
     [InlineData("[]", false)]
-    [InlineData("{\"Format\":\"Yohuke.DanmuNeo.ForwardRules\",\"Version\":1,\"Rules\":[null]}", true)]
+    [InlineData("{\"Format\":\"Yohuke.DanmuNeo.ForwardRules.ClipBoardFormat\",\"Version\":1,\"Rules\":[null]}", true)]
     public void CapturedClipboardErrorRefreshesTheEntireContext(string text, bool isRuleContext)
     {
         using var language = new LocalizationTestScope();

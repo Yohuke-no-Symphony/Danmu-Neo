@@ -542,6 +542,7 @@ public class AppStateService
                     }
 
                     if (!string.IsNullOrWhiteSpace(rule.MarkSymbolGroupId) &&
+                        rule.MarkSymbolGroupId != MarkSymbolService.DEFAULT_FORWARD_GROUP_ID &&
                         state.Settings.MarkGroups.All(group => group.Id != rule.MarkSymbolGroupId))
                     {
                         rule.MarkSymbolGroupId = "";

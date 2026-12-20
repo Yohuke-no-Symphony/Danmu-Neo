@@ -18,9 +18,31 @@ public class MarkSymbolServiceTests
 
         MarkSymbolService.Normalize(settings);
 
-        Assert.Single(settings.MarkGroups);
+        Assert.Equal(2, settings.MarkGroups.Count);
         Assert.Equal("「", settings.MarkGroups[0].TranslateOpenMark);
         Assert.Equal("♪", settings.MarkGroups[0].LyricOpenMark);
+    }
+
+    [Fact]
+    public void NormalizeAddsBuiltinOnceAndPreservesSelectionAndCustomizations()
+    {
+        var settings = new AppSettings { MarkGroups = [new() { Id = "existing", Name = "自定义" }] };
+        MarkSymbolService.Normalize(settings);
+        var builtin = Assert.Single(settings.MarkGroups.Where(group => group.IsBuiltIn));
+        builtin.TranslateOpenMark = "[";
+        builtin.TranslateCloseMark = "]";
+        builtin.Name = "changed";
+        builtin.LyricOpenMark = "♪";
+        builtin.LyricCloseMark = "♫";
+        MarkSymbolService.Normalize(settings);
+        Assert.Equal(2, settings.MarkGroups.Count);
+        Assert.Same(builtin, settings.MarkGroups[1]);
+        Assert.Equal("existing", new MarkSymbolService().Resolve(settings, null).Id);
+        Assert.Equal("changed", builtin.Name);
+        Assert.Equal("[", builtin.TranslateOpenMark);
+        Assert.Equal("]", builtin.TranslateCloseMark);
+        Assert.Equal("♪", builtin.LyricOpenMark);
+        Assert.Equal("♫", builtin.LyricCloseMark);
     }
 
     [Fact]

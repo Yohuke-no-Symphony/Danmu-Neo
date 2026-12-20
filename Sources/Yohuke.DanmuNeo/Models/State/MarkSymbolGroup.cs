@@ -7,6 +7,13 @@ namespace Yohuke.DanmuNeo.Models.State;
 /// </summary>
 public partial class MarkSymbolGroup : ObservableObject
 {
+    /// <summary>内置默认转发符号组的稳定标识。</summary>
+    public const string DEFAULT_FORWARD_GROUP_ID = "builtin-default-forward";
+
+    /// <summary>是否为内置默认转发符号组。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsBuiltIn => Id == DEFAULT_FORWARD_GROUP_ID;
+
     private string id = Guid.NewGuid().ToString("N");
     private string name = "默认符号";
     private int sortOrder;
@@ -22,7 +29,13 @@ public partial class MarkSymbolGroup : ObservableObject
     public string Id
     {
         get => id;
-        set => SetProperty(ref id, value);
+        set
+        {
+            if (SetProperty(ref id, value))
+            {
+                OnPropertyChanged(nameof(IsBuiltIn));
+            }
+        }
     }
 
     /// <summary>

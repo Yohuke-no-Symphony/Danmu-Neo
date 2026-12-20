@@ -321,7 +321,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
     /// <summary>
     /// 工作区列表。
     /// </summary>
-    public ObservableCollection<WorkspaceViewModel> Workspaces { get; }
+    public ObservableCollection<WorkspaceViewModel> Workspaces { get; } = [];
 
     /// <summary>
     /// 账号列表。
@@ -1460,7 +1460,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
     /// </summary>
     public async Task DeleteSymbolGroupAsync(MarkSymbolGroup? group)
     {
-        if (group is null || SymbolGroups.Count <= 1)
+        if (group is null || group.IsBuiltIn || SymbolGroups.Count <= 1)
         {
             return;
         }
@@ -1931,7 +1931,30 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
             receptionServices: receptionServices,
             receptionWorkspaceId: workspace.Id,
             liveMarkerServices: liveMarkerServices);
-        _ = room.LoadAvatarAsync();
+        _ = LoadRoomIdentityAsync(room, workspace);
+    }
+
+    private async Task LoadRoomIdentityAsync(LiveRoomTabViewModel room, WorkspaceViewModel workspace)
+    {
+        var previousName = room.RoomName;
+        var previousOwnerUid = room.OwnerUid;
+        try
+        {
+            await room.LoadAvatarAsync();
+            if (isDisposed || !Workspaces.Contains(workspace) || !workspace.Rooms.Contains(room) ||
+                room.RoomName == previousName && room.OwnerUid == previousOwnerUid)
+            {
+                return;
+            }
+
+            RefreshForwardSourceRooms();
+            await SaveAsync();
+        }
+        catch (Exception exception)
+        {
+            LogErrorOnce(Localization.Format("App.Log.RoomWorkspace", workspace.Name),
+                Localization.Get("Room.Log.AvatarFetchFailed"), exception);
+        }
     }
 
     /// <inheritdoc/>

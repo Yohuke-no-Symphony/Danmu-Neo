@@ -54,7 +54,7 @@
     </components:WorkbenchRoomPanel.Styles>
     <Border Padding="{StaticResource WorkbenchPanelPadding}">
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
                 <TextBlock Text="{Loc Key=UI.ForwardingPanelView.RulesTitle}" Classes="sectionTitle" VerticalAlignment="Center"
                            ToolTip.Tip="{Loc Key=UI.ForwardingPanelView.RulesHint}" />
                 <Border Grid.Column="1" Height="1" Margin="4,0"
@@ -69,7 +69,17 @@
                         Click="PasteForwardRules_OnClick">
                     <LucideIcon Kind="ClipboardPaste" />
                 </Button>
-                <Button x:Name="ForwardAddButton" Grid.Column="4" Classes="iconButton"
+                <Button x:Name="ForwardExportButton" Grid.Column="4" Classes="iconButton"
+                        ToolTip.Tip="{Loc Key=UI.ForwardingPanelView.ExportRulesHint}" AutomationProperties.Name="{Loc Key=UI.ForwardingPanelView.ExportRules}"
+                        Click="ExportForwardRules_OnClick">
+                    <LucideIcon Kind="Download" />
+                </Button>
+                <Button x:Name="ForwardImportButton" Grid.Column="5" Classes="iconButton"
+                        ToolTip.Tip="{Loc Key=UI.ForwardingPanelView.ImportRulesHint}" AutomationProperties.Name="{Loc Key=UI.ForwardingPanelView.ImportRules}"
+                        Click="ImportForwardRules_OnClick">
+                    <LucideIcon Kind="Upload" />
+                </Button>
+                <Button x:Name="ForwardAddButton" Grid.Column="6" Classes="iconButton"
                         ToolTip.Tip="{Loc Key=UI.ForwardingPanelView.AddRule}" AutomationProperties.Name="{Loc Key=UI.ForwardingPanelView.AddRule}"
                         Command="{Binding AddForwardRuleCommand}">
                     <LucideIcon Kind="Plus" />

@@ -134,6 +134,7 @@ public class DanmuForwardPanelInteractionTests
             await window.Clipboard!.SetTextAsync(payload);
             Click(window, Find<Button>(view, "ForwardPasteButton"));
             await WaitForAsync(window, () => Find<TextBlock>(view, "ForwardClipboardStatus").Text!.StartsWith("已粘贴"));
+            Assert.Equal("已粘贴 2 条规则，默认未启用", Find<TextBlock>(view, "ForwardClipboardStatus").Text);
 
             Assert.Equal(3, context.Room.ForwardRules.Count);
             Assert.Same(originalRule, context.Room.ForwardRules[0]);
@@ -383,6 +384,18 @@ public class DanmuForwardPanelInteractionTests
             window.Show();
             await Task.WhenAll(context.Room.ForwardRules.Select(rule => rule.UserNameLookupTask));
             Pump(window);
+            var toolbarButtons = new[] { "ForwardCopyButton", "ForwardPasteButton", "ForwardExportButton", "ForwardImportButton", "ForwardAddButton" }
+                .Select(name => Find<Button>(view, name)).ToArray();
+            var previousRight = 0d;
+            foreach (var button in toolbarButtons)
+            {
+                Assert.True(button.IsEffectivelyVisible);
+                var origin = button.TranslatePoint(default, view)!.Value;
+                Assert.True(origin.X >= previousRight);
+                previousRight = origin.X + button.Bounds.Width;
+                Assert.True(previousRight <= view.Bounds.Width);
+            }
+
             var rule = context.Room.ForwardRules[0];
             var card = Find<Border>(view, "ForwardRuleCard", rule);
             var grid = Assert.IsType<Grid>(card.Child);

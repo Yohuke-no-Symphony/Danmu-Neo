@@ -14,6 +14,10 @@ public class FakeRoomAvatarService : IRoomAvatarService
     /// </summary>
     public List<string> RequestedRooms { get; } = [];
 
+    /// <summary>可控制完成时机的离线资料响应。</summary>
+    public Func<string, Task<RoomAvatarResult>> RespondAsync { get; set; } =
+        _ => Task.FromResult(new RoomAvatarResult());
+
     /// <inheritdoc/>
     public Task<RoomAvatarResult> GetRoomAvatarResultAsync(
         string roomId,
@@ -22,6 +26,6 @@ public class FakeRoomAvatarService : IRoomAvatarService
         CancellationToken cancellationToken = default)
     {
         RequestedRooms.Add(roomId);
-        return Task.FromResult(new RoomAvatarResult());
+        return RespondAsync(roomId);
     }
 }

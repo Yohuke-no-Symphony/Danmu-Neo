@@ -13,6 +13,19 @@ public partial class LiveRoomTabViewModel
     public async Task<IReadOnlyList<DanmuForwardRuleViewModel>> AddForwardRuleStatesAsync(
         IReadOnlyCollection<DanmuForwardRuleState> ruleStates)
     {
+        var addedRules = AppendForwardRuleStates(ruleStates);
+        if (addedRules.Count > 0)
+        {
+            await SaveStateAsync();
+        }
+
+        return addedRules;
+    }
+
+    /// <summary>追加禁用的规则副本，保存由调用方负责。</summary>
+    internal IReadOnlyList<DanmuForwardRuleViewModel> AppendForwardRuleStates(
+        IReadOnlyCollection<DanmuForwardRuleState> ruleStates)
+    {
         ArgumentNullException.ThrowIfNull(ruleStates);
 
         if (isDisposed || ruleStates.Count == 0)
@@ -34,15 +47,35 @@ public partial class LiveRoomTabViewModel
         }).ToArray();
         var addedRules = copiedStates.Select(CreateForwardRuleViewModel).ToArray();
 
-        foreach (var rule in addedRules)
+        try
         {
-            State.ForwardRules.Add(rule.State);
-            ForwardRules.Add(rule);
+            foreach (var rule in addedRules)
+            {
+                State.ForwardRules.Add(rule.State);
+                ForwardRules.Add(rule);
+            }
+
+            RefreshForwardSourceRooms();
+        }
+        catch
+        {
+            RollbackForwardRuleStates(addedRules);
+            throw;
         }
 
-        RefreshForwardSourceRooms();
-        await SaveStateAsync();
         return addedRules;
+    }
+
+    /// <summary>撤销指定批次的规则及其运行资源，保存由调用方负责。</summary>
+    internal void RollbackForwardRuleStates(IReadOnlyList<DanmuForwardRuleViewModel> rules)
+    {
+        foreach (var rule in rules)
+        {
+            StopForwardRule(rule);
+            rule.Dispose();
+            State.ForwardRules.Remove(rule.State);
+            ForwardRules.Remove(rule);
+        }
     }
 
     /// <summary>

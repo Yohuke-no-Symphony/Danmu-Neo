@@ -7,6 +7,16 @@ namespace Yohuke.DanmuNeo.Services;
 /// </summary>
 public class MarkSymbolService
 {
+    /// <summary>内置默认转发符号组的稳定标识。</summary>
+    public const string DEFAULT_FORWARD_GROUP_ID = MarkSymbolGroup.DEFAULT_FORWARD_GROUP_ID;
+
+    /// <summary>创建不添加任何前后缀的内置转发符号组。</summary>
+    public static MarkSymbolGroup CreateForwardGroup() => new()
+    {
+        Id = DEFAULT_FORWARD_GROUP_ID, Name = "默认转发符号",
+        TranslateOpenMark = "", TranslateCloseMark = "", LyricOpenMark = "", LyricCloseMark = ""
+    };
+
     /// <summary>
     /// 创建默认符号组。
     /// </summary>
@@ -51,6 +61,15 @@ public class MarkSymbolService
             .OrderBy(group => group.SortOrder)
             .ThenBy(group => group.Name)
             .ToList();
+
+        var forwardGroup = settings.MarkGroups.FirstOrDefault(group => group.IsBuiltIn);
+        if (forwardGroup is null)
+        {
+            forwardGroup = CreateForwardGroup();
+            settings.MarkGroups.Add(forwardGroup);
+        }
+
+        settings.MarkGroups.RemoveAll(group => group.IsBuiltIn && !ReferenceEquals(group, forwardGroup));
 
         for (var index = 0; index < settings.MarkGroups.Count; index++)
         {

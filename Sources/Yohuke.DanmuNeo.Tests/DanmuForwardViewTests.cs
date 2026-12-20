@@ -137,7 +137,7 @@ public class DanmuForwardViewTests
             Assert.Equal(3, selectors.Count);
             Assert.Equal("workspace|source-room", selectors[0].SelectedValue);
             Assert.Equal(3, selectors[1].ItemCount);
-            Assert.Equal(2, selectors[2].ItemCount);
+            Assert.Equal(3, selectors[2].ItemCount);
             selectors[1].SelectedItem = context.ViewModel.ForwardAccountOptions[2];
             selectors[2].SelectedItem = context.ViewModel.SymbolGroups[1];
             Assert.Equal("forward-account", rule.AccountOverrideId);

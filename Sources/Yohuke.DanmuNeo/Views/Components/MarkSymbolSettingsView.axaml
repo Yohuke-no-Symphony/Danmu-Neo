@@ -62,6 +62,7 @@
 	                                                Classes="iconButton"
 	                                                ToolTip.Tip="{Loc Key=UI.MarkSymbolSettingsView.Delete}"
 	                                                Command="{Binding #Root.DeleteSymbolGroupCommand}"
+	                                                IsEnabled="{Binding !IsBuiltIn}"
 	                                                CommandParameter="{Binding}">
 	                                            <LucideIcon Kind="Trash2"/>
 	                                        </Button>

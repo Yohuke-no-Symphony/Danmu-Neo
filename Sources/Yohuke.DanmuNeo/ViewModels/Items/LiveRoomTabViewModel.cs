@@ -607,7 +607,7 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
             return false;
         }
 
-        if (!force && HasAvatar)
+        if (!force && HasAvatar && !string.IsNullOrWhiteSpace(RoomName) && RoomName != RoomId)
         {
             OnPropertyChanged(nameof(HasAvatar));
             OnPropertyChanged(nameof(HasNoAvatar));
@@ -634,12 +634,14 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
             return false;
         }
 
-        if (isDisposed || RoomId != roomId || OwnerUid != ownerUid || string.IsNullOrWhiteSpace(result.AvatarPath))
+        if (isDisposed || RoomId != roomId || OwnerUid != ownerUid ||
+            string.IsNullOrWhiteSpace(result.AvatarPath) && string.IsNullOrWhiteSpace(result.OwnerName) &&
+            string.IsNullOrWhiteSpace(result.OwnerUid))
         {
             return false;
         }
 
-        Dispatcher.UIThread.Post(() =>
+        await Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (isDisposed || RoomId != roomId || OwnerUid != ownerUid)
             {
@@ -659,10 +661,13 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
                 RoomName = result.OwnerName;
             }
 
-            AvatarPath = result.AvatarPath;
+            if (!string.IsNullOrWhiteSpace(result.AvatarPath))
+            {
+                AvatarPath = result.AvatarPath;
+            }
         });
 
-        return true;
+        return !string.IsNullOrWhiteSpace(result.AvatarPath);
     }
 
     private void RefreshAvatarImage()
@@ -1344,6 +1349,13 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
 
         if (ForwardSourceRooms.Select(source => source.Key).SequenceEqual(nextSources.Select(source => source.Key)))
         {
+            for (var index = 0; index < nextSources.Count; index++)
+            {
+                ForwardSourceRooms[index].WorkspaceName = nextSources[index].WorkspaceName;
+                ForwardSourceRooms[index].RoomId = nextSources[index].RoomId;
+                ForwardSourceRooms[index].RoomName = nextSources[index].RoomName;
+            }
+
             return;
         }
 

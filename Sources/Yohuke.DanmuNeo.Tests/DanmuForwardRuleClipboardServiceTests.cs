@@ -25,7 +25,7 @@ public class DanmuForwardRuleClipboardServiceTests
 
         using var document = JsonDocument.Parse(text);
         var root = document.RootElement;
-        Assert.Equal("Yohuke.DanmuNeo.ForwardRules", root.GetProperty("Format").GetString());
+        Assert.Equal("Yohuke.DanmuNeo.ForwardRules.ClipBoardFormat", root.GetProperty("Format").GetString());
         Assert.Equal(1, root.GetProperty("Version").GetInt32());
         Assert.Equal(["Format", "Rules", "Version"],
             root.EnumerateObject().Select(property => property.Name).Order().ToArray());

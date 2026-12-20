@@ -201,7 +201,7 @@ public class MarkGroupShortcutViewTests
         {
             await ShowWindowAsync(window);
             window.Width = 1111;
-            var tasks = Enumerable.Range(0, 8).Select(_ => context.ViewModel.CycleWorkspaceMarkGroupAsync()).ToList();
+            var tasks = Enumerable.Range(0, 10).Select(_ => context.ViewModel.CycleWorkspaceMarkGroupAsync()).ToList();
             await window.CloseWorkbenchAsync();
             await Task.WhenAll(tasks);
             Dispatcher.UIThread.RunJobs();

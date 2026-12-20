@@ -1,10 +1,16 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace Yohuke.DanmuNeo.Models.Workspace;
 
 /// <summary>
 /// 可作为转发源的直播间选项。
 /// </summary>
-public class ForwardSourceRoomOption
+public class ForwardSourceRoomOption : ObservableObject
 {
+    private string workspaceName = "";
+    private string roomId = "";
+    private string roomName = "";
+
     /// <summary>
     /// 选项键。
     /// </summary>
@@ -18,7 +24,17 @@ public class ForwardSourceRoomOption
     /// <summary>
     /// 工作区名称。
     /// </summary>
-    public string WorkspaceName { get; set; } = "";
+    public string WorkspaceName
+    {
+        get => workspaceName;
+        set
+        {
+            if (SetProperty(ref workspaceName, value))
+            {
+                OnPropertyChanged(nameof(DisplayName));
+            }
+        }
+    }
 
     /// <summary>
     /// 直播间状态 ID。
@@ -28,12 +44,32 @@ public class ForwardSourceRoomOption
     /// <summary>
     /// 直播间 ID。
     /// </summary>
-    public string RoomId { get; set; } = "";
+    public string RoomId
+    {
+        get => roomId;
+        set
+        {
+            if (SetProperty(ref roomId, value))
+            {
+                OnPropertyChanged(nameof(DisplayName));
+            }
+        }
+    }
 
     /// <summary>
     /// 直播间名称。
     /// </summary>
-    public string RoomName { get; set; } = "";
+    public string RoomName
+    {
+        get => roomName;
+        set
+        {
+            if (SetProperty(ref roomName, value))
+            {
+                OnPropertyChanged(nameof(DisplayName));
+            }
+        }
+    }
 
     /// <summary>
     /// 显示名称。

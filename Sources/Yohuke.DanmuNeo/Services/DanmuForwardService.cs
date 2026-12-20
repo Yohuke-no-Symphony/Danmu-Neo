@@ -78,7 +78,10 @@ public class DanmuForwardService
     public DanmuMessageContent CreateForwardContent(BilibiliDanmuMessage message, DanmuForwardRuleState rule,
         MarkSymbolGroup fallbackGroup, IEnumerable<MarkSymbolGroup> symbolGroups)
     {
-        var marks = symbolGroups.FirstOrDefault(group => group.Id == rule.MarkSymbolGroupId) ?? fallbackGroup;
+        var marks = symbolGroups.FirstOrDefault(group => group.Id == rule.MarkSymbolGroupId)
+            ?? (rule.MarkSymbolGroupId == MarkSymbolService.DEFAULT_FORWARD_GROUP_ID
+                ? MarkSymbolService.CreateForwardGroup()
+                : fallbackGroup);
         return new()
         {
             Language = "forward", Body = message.Content.Trim(), Prefix = marks.TranslateOpenMark, Suffix = marks.TranslateCloseMark

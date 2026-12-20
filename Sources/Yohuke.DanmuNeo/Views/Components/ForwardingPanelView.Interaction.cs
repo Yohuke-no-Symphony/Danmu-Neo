@@ -64,6 +64,7 @@ public partial class ForwardingPanelView
         }
 
         ForwardCopyButton.IsEnabled = Context.CurrentRoom?.ForwardRules.Count > 0;
+        ForwardExportButton.IsEnabled = !isExporting && Context.CurrentRoom?.ForwardRules.Count > 0;
     }
 
     private IEnumerable<Border> RuleCards()
