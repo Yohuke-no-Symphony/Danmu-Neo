@@ -28,7 +28,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
     private readonly IBilibiliDanmuConfigService danmuConfigService;
     private readonly MarkSymbolService markSymbolService = new();
     private readonly LyricLibraryService lyricLibraryService = new();
-    private readonly MusicLyricImportService musicLyricImportService = new();
+    private readonly MusicLyricImportService musicLyricImportService;
     private readonly AppDirectoryService appDirectoryService;
     private readonly AppBackupService appBackupService;
     private readonly IRoomAvatarService avatarCacheService;
@@ -79,11 +79,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
         ILiveCaptureExportService? liveCaptureExportService = null,
         ILiveFrameCaptureService? frameCaptureService = null,
         LiveMarkerServices? liveMarkerServices = null,
-        IUserAvatarService? userAvatars = null)
+        IUserAvatarService? userAvatars = null,
+        MusicLyricImportService? musicLyricImportService = null)
     {
         Log = log ?? new AppLogService();
         ownsLog = log is null;
         this.stateService = stateService;
+        this.musicLyricImportService = musicLyricImportService ?? new();
         this.liveMarkerServices = liveMarkerServices ?? new();
         ownsLiveMarkerServices = liveMarkerServices is null;
         ownedAppUpdateService = appUpdateService is null ? new() : null;
@@ -1647,6 +1649,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
             var savedItem = UpsertLyricLibraryItem(item);
             UseLyricLibraryItem(savedItem);
             await SaveAsync();
+            result.SetImportError(null);
 
             if (IsLyricLibraryPickerOpen)
             {
@@ -1655,7 +1658,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
         }
         catch (Exception exception)
         {
-            SetLocalizedProperty(nameof(StatusMessage), "App.Lyric.ImportFailed", new Func<string>(() => LocalizedExceptionText.Get(exception)));
+            var reason = new Func<string>(() => LocalizedExceptionText.Get(exception));
+            result.SetImportError(reason);
+            SetLocalizedProperty(nameof(StatusMessage), "App.Lyric.ImportFailed", reason);
             LogErrorOnce(Localization.Get("App.Log.LyricImport"), StatusMessage, exception);
         }
     }

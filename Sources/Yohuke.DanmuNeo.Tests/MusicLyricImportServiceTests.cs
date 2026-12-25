@@ -41,6 +41,7 @@ public class MusicLyricImportServiceTests
     [Theory]
     [InlineData("wy", "{\"code\":403,\"message\":\"版权受限\",\"lrc\":{\"lyric\":\"错误歌词\"}}")]
     [InlineData("qq", "{\"code\":1000,\"msg\":\"版权受限\",\"lyric\":\"错误歌词\"}")]
+    [InlineData("qq", "{\"code\":-1901,\"msg\":\"版权受限\"}")]
     public async Task ImportRejectsBusinessErrorsBeforeUsingPartialLyrics(string source, string json)
     {
         using var handler = new LiveRoomSearchHttpHandler { ResponseJson = json };
@@ -121,6 +122,49 @@ public class MusicLyricImportServiceTests
         Assert.Equal("歌曲", item.Title);
         Assert.True(item.HasTranslation);
         Assert.Contains("id=42", handler.RequestUri!.Query);
+    }
+
+    /// <summary>
+    /// 网易云的特殊署名标记不应阻止其后有效的歌词和译文入库。
+    /// </summary>
+    [Fact]
+    public async Task NetEaseCreditsDoNotInvalidateTimedLyrics()
+    {
+        using var handler = new LiveRoomSearchHttpHandler
+        {
+            ResponseJson = """
+                           {"code":200,
+                            "lrc":{"lyric":"[00:00.00-1] 作词 : 甲\r\n[00:00.00-1] 作曲 : 乙\r\n[00:01.23]正文"},
+                            "tlyric":{"lyric":"[00:00.00-1] 作曲：乙\n[00:01.23]译文"}}
+                           """
+        };
+        using var client = new HttpClient(handler);
+        var item = await new MusicLyricImportService(client).ImportAsync(
+            new() { Source = "wy", SourceSongId = "42", Title = "歌曲" }, "");
+
+        var saved = new LyricLibraryService().Upsert([], item);
+        var line = Assert.Single(new LyricTimelineService().ParseMultilingual(saved.LyricText, saved.TranslatedLyricText));
+        Assert.Equal(1.23, line.TimeSeconds, 3);
+        Assert.Equal("正文", line.Content);
+        Assert.Equal("译文", line.TranslatedContent);
+    }
+
+    /// <summary>
+    /// 有可用译文时，即使网易云标记原文未收录也应保留译文。
+    /// </summary>
+    [Fact]
+    public async Task NetEaseUncollectedDoesNotDiscardTranslation()
+    {
+        using var handler = new LiveRoomSearchHttpHandler
+        {
+            ResponseJson = """{"code":200,"uncollected":true,"lrc":{"lyric":""},"tlyric":{"lyric":"[00:01]译文"}}"""
+        };
+        using var client = new HttpClient(handler);
+        var item = await new MusicLyricImportService(client).ImportAsync(
+            new() { Source = "wy", SourceSongId = "42", Title = "歌曲" }, "");
+
+        Assert.True(item.HasTranslation);
+        Assert.Equal("[00:01]译文", item.TranslatedLyricText);
     }
 
     /// <summary>

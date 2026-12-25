@@ -1,6 +1,7 @@
-using Yohuke.DanmuNeo.I18n;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using Yohuke.DanmuNeo.Apis;
+using Yohuke.DanmuNeo.I18n;
 using Yohuke.DanmuNeo.Models.State;
 
 namespace Yohuke.DanmuNeo.Services;
@@ -12,6 +13,10 @@ public class MusicLyricImportService
 {
     private const int NET_EASE_SUCCESS_CODE = 200;
     private const int QQ_MUSIC_SUCCESS_CODE = 0;
+    private const int QQ_MUSIC_LYRICS_UNAVAILABLE_CODE = -1901;
+    private static readonly Regex NET_EASE_CREDIT_LINE = new(
+        @"^[ \t]*\[00:00\.00-1\][ \t]*(?:作词|作曲|编曲)[ \t]*[:：][^\r\n]*(?:\r?\n|\z)",
+        RegexOptions.Multiline | RegexOptions.Compiled);
     private readonly HttpClient? httpClient;
 
     /// <summary>
@@ -116,10 +121,28 @@ public class MusicLyricImportService
         cancellationToken.ThrowIfCancellationRequested();
         EnsureSuccess(lyric.Code, NET_EASE_SUCCESS_CODE, "Services.MusicLyrics.NetEaseFetch", lyric.ExtraData);
 
-        return CreateLibraryItem(
-            result,
-            lyric.Lyric?.Lyric ?? "",
-            lyric.TranslatedLyric?.Lyric ?? "");
+        // 网易云的署名行可能带有非标准时间标记，只在导入边界处理，不放宽普通 LRC 校验。
+        var original = lyric.Lyric?.Lyric ?? "";
+        var translated = lyric.TranslatedLyric?.Lyric ?? "";
+        var lyricText = NET_EASE_CREDIT_LINE.Replace(original, "");
+        var translatedText = NET_EASE_CREDIT_LINE.Replace(translated, "");
+
+        if (string.IsNullOrWhiteSpace(lyricText) && string.IsNullOrWhiteSpace(translatedText))
+        {
+            if (lyric.Uncollected == true)
+            {
+                throw LocalizedExceptionText.Create("Services.MusicLyrics.NetEaseUncollected",
+                    message => new InvalidDataException(message));
+            }
+
+            if (original != lyricText || translated != translatedText)
+            {
+                throw LocalizedExceptionText.Create("Services.MusicLyrics.NetEaseCreditsOnly",
+                    message => new InvalidDataException(message));
+            }
+        }
+
+        return CreateLibraryItem(result, lyricText, translatedText);
     }
 
     private async Task<LyricLibraryItem> ImportQQMusicAsync(
@@ -130,6 +153,14 @@ public class MusicLyricImportService
         using var api = new QQMusicApi(qqMusicCookie, httpClient: httpClient);
         var lyric = await api.GetLyricAsync(result.SongMid, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (lyric.Code == QQ_MUSIC_LYRICS_UNAVAILABLE_CODE && GetErrorMessage(lyric.ExtraData) is null &&
+            string.IsNullOrWhiteSpace(lyric.Lyric) && string.IsNullOrWhiteSpace(lyric.TranslatedLyric))
+        {
+            throw LocalizedExceptionText.Create("Services.MusicLyrics.QqMusicLyricsUnavailable",
+                message => new InvalidOperationException(message), lyric.Code);
+        }
+
         EnsureSuccess(lyric.Code, QQ_MUSIC_SUCCESS_CODE, "Services.MusicLyrics.QqMusicFetch", lyric.ExtraData);
 
         return CreateLibraryItem(
@@ -187,8 +218,17 @@ public class MusicLyricImportService
             return;
         }
 
-        string? message = null;
+        var message = GetErrorMessage(extraData);
+        var operation = new Func<string>(() => Localization.Get(operationKey));
+        throw message is null
+            ? LocalizedExceptionText.Create("Services.MusicLyrics.OperationFailed",
+                text => new InvalidOperationException(text), operation, code)
+            : LocalizedExceptionText.Create("Services.MusicLyrics.OperationFailedWithReason",
+                text => new InvalidOperationException(text), operation, code, message);
+    }
 
+    private static string? GetErrorMessage(IDictionary<string, JToken>? extraData)
+    {
         foreach (var key in new[] { "message", "msg" })
         {
             var token = extraData?.FirstOrDefault(pair =>
@@ -196,16 +236,10 @@ public class MusicLyricImportService
 
             if (token is { Type: JTokenType.String } && !string.IsNullOrWhiteSpace(token.Value<string>()))
             {
-                message = token.Value<string>();
-                break;
+                return token.Value<string>();
             }
         }
 
-        var operation = new Func<string>(() => Localization.Get(operationKey));
-        throw string.IsNullOrWhiteSpace(message)
-            ? LocalizedExceptionText.Create("Services.MusicLyrics.OperationFailed",
-                text => new InvalidOperationException(text), operation, code)
-            : LocalizedExceptionText.Create("Services.MusicLyrics.OperationFailedWithReason",
-                text => new InvalidOperationException(text), operation, code, message);
+        return null;
     }
 }

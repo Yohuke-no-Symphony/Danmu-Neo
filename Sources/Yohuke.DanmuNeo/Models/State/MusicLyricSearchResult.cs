@@ -8,6 +8,8 @@ namespace Yohuke.DanmuNeo.Models.State;
 /// </summary>
 public class MusicLyricSearchResult : ObservableObject
 {
+    private Func<string>? importError;
+
     /// <summary>
     /// 来源平台。
     /// </summary>
@@ -52,8 +54,17 @@ public class MusicLyricSearchResult : ObservableObject
         "qq" => Localization.Get("App.Music.Source.qq"),
         _ => Source
     };
+
+    public string ImportError => importError?.Invoke() ?? "";
+
+    internal void SetImportError(Func<string>? error)
+    {
+        SetProperty(ref importError, error, nameof(ImportError));
+    }
+
     internal void RefreshLocalization()
     {
         OnPropertyChanged(nameof(SourceLabel));
+        OnPropertyChanged(nameof(ImportError));
     }
 }

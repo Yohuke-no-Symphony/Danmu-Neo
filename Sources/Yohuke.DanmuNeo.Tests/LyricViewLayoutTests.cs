@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
+using Yohuke.DanmuNeo.I18n;
 using Yohuke.DanmuNeo.Models.State;
 using Yohuke.DanmuNeo.Views;
 using Yohuke.DanmuNeo.Views.Components;
@@ -19,6 +20,7 @@ namespace Yohuke.DanmuNeo.Tests;
 /// <summary>
 /// 歌词列表布局和操作命中区域的回归测试。
 /// </summary>
+[Collection(AvaloniaDispatcherTestCollection.NAME)]
 public class LyricViewLayoutTests
 {
     /// <summary>
@@ -180,6 +182,87 @@ public class LyricViewLayoutTests
             window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             Assert.Empty(context.ViewModel.MusicLyricSearchResults);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// 同名版本中只有点击的结果提示缺少歌词，保留选择器并允许重试该版本。
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("qq", """{"retcode":-1901,"code":-1901,"subcode":-1901}""", "-1901", "this version")]
+    [InlineData("wy", """{"uncollected":true,"lrc":{"version":1,"lyric":""},"code":200}""", "暂未收录", "not collected")]
+    [InlineData("wy", """{"lrc":{"version":1,"lyric":"[00:00.00-1] 作词 : 甲\n[00:00.00-1] 作曲 : 乙"},"code":200}""",
+        "仅返回词曲署名", "only credits")]
+    public async Task MissingLyricsShowOnTheClickedResultAndAllowRetry(
+        string source, string response, string chineseReason, string englishReason)
+    {
+        using var language = new LocalizationTestScope();
+        Localization.SetLanguage("zh-CN");
+        using var handler = new LiveRoomSearchHttpHandler
+        {
+            ResponseJson = source == "qq"
+                ? """
+                  {"code":0,"data":{"song":{"list":[
+                    {"songid":11,"songmid":"first","songname":"同名歌曲","singer":[{"name":"甲"}],"albumname":"专辑一"},
+                    {"songid":22,"songmid":"second","songname":"同名歌曲","singer":[{"name":"乙"}],"albumname":"专辑二"}
+                  ]}}}
+                  """
+                : """
+                  {"code":200,"result":{"songs":[
+                    {"id":11,"name":"同名歌曲","artists":[{"name":"甲"}],"album":{"name":"专辑一"}},
+                    {"id":22,"name":"同名歌曲","artists":[{"name":"乙"}],"album":{"name":"专辑二"}}
+                  ]}}
+                  """
+        };
+        using var client = new HttpClient(handler);
+        using var context = new LyricViewTestContext(0, new(client));
+        var model = context.ViewModel;
+        model.OpenLyricLibraryPicker();
+        model.SelectedMusicLyricSource = source;
+        model.MusicLyricSearchText = "同名歌曲";
+        await model.SearchMusicLyricsAsync();
+        var view = CreateView(true, true);
+        var window = CreateWindow(context, view, 360, true, 1);
+
+        try
+        {
+            window.Show();
+            UpdateLayout(window);
+            var results = GetResults(view);
+            var download = results.GetVisualDescendants().OfType<Button>()
+                .First(button => button.Classes.Contains("iconButton"));
+            var command = Assert.IsAssignableFrom<IAsyncRelayCommand>(download.Command);
+            handler.ResponseJson = response;
+            Click(window, download);
+            await command.ExecutionTask!;
+            UpdateLayout(window);
+
+            Assert.Contains(source == "qq" ? "songmid=first" : "id=11", handler.RequestUri!.Query);
+            Assert.True(model.IsLyricLibraryPickerOpen);
+            Assert.Empty(model.LyricLibrary);
+            Assert.Contains(chineseReason, model.StatusMessage);
+            var error = Assert.Single(results.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.IsEffectivelyVisible && block.Text?.Contains(chineseReason) == true);
+            Assert.Same(model.MusicLyricSearchResults[0], error.DataContext);
+            SavePreview(window, $"{source}-lyrics-{chineseReason}");
+            Localization.SetLanguage("en-US");
+            UpdateLayout(window);
+            Assert.Contains(englishReason, error.Text);
+
+            handler.ResponseJson = source == "qq"
+                ? """{"code":0,"lyric":"[00:01]测试内容"}"""
+                : """{"code":200,"lrc":{"lyric":"[00:01]测试内容"}}""";
+            Click(window, download);
+            await command.ExecutionTask!;
+            UpdateLayout(window);
+
+            Assert.False(error.IsEffectivelyVisible);
+            Assert.Equal("11", Assert.Single(model.LyricLibrary).SourceSongId);
+            Assert.False(model.IsLyricLibraryPickerOpen);
         }
         finally
         {

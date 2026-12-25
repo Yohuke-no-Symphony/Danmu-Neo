@@ -14,6 +14,9 @@ public class NetEaseLyricResponse
     [JsonProperty("code")]
     public int Code { get; set; }
 
+    [JsonProperty("uncollected")]
+    public bool? Uncollected { get; set; }
+
     /// <summary>
     /// 原文歌词。
     /// </summary>

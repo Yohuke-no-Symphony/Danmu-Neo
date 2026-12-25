@@ -14,7 +14,7 @@ public sealed class LyricViewTestContext : IDisposable
     /// <summary>
     /// 初始化歌词界面测试数据。
     /// </summary>
-    public LyricViewTestContext(int resultCount = 24)
+    public LyricViewTestContext(int resultCount = 24, MusicLyricImportService? musicLyricImportService = null)
     {
         var state = new AppState
         {
@@ -42,7 +42,8 @@ public sealed class LyricViewTestContext : IDisposable
 
         var service = new AppStateService(directory);
         service.Save(state);
-        ViewModel = new(service, danmuConfigService: new FakeBilibiliDanmuConfigService());
+        ViewModel = new(service, danmuConfigService: new FakeBilibiliDanmuConfigService(),
+            musicLyricImportService: musicLyricImportService);
 
         foreach (var item in state.LyricLibrary)
         {
