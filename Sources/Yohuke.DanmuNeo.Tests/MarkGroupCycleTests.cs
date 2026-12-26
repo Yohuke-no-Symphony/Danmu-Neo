@@ -1,6 +1,7 @@
 using Avalonia.Input;
 using Yohuke.DanmuNeo.Models.State;
 using Yohuke.DanmuNeo.Services;
+using Yohuke.DanmuNeo.ViewModels;
 
 namespace Yohuke.DanmuNeo.Tests;
 
@@ -84,6 +85,54 @@ public class MarkGroupCycleTests
         Assert.Equal("b", viewModel.SelectedWorkspace.SelectedMarkGroupId);
         viewModel.SelectedWorkspace = null;
         await viewModel.CycleWorkspaceMarkGroupAsync();
+    }
+
+    /// <summary>
+    /// 符号组筛选按工作区隔离，轮切只使用当前工作区的临时筛选结果，重启后不保留筛选。
+    /// </summary>
+    [Fact]
+    public async Task WorkspaceMarkGroupFilterIsSessionOnlyAndWorkspaceScoped()
+    {
+        using var context = new MarkGroupCycleTestContext();
+        var viewModel = context.ViewModel;
+
+        viewModel.BeginMarkGroupFilterEdit();
+        foreach (var option in viewModel.MarkGroupFilterOptions)
+        {
+            option.IsChecked = option.Group.Id is "b" or "c";
+        }
+
+        Assert.True(viewModel.ApplyMarkGroupFilter());
+        Assert.True(viewModel.IsComposerMarkGroupFilterEnabled);
+        Assert.Equal(["b", "c"], viewModel.AvailableComposerMarkGroups.Select(group => group.Id));
+        Assert.Equal("b", viewModel.SelectedWorkspaceMarkGroup!.Id);
+
+        await viewModel.CycleWorkspaceMarkGroupAsync();
+        Assert.Equal("c", viewModel.SelectedWorkspaceMarkGroup.Id);
+        await viewModel.CycleWorkspaceMarkGroupAsync();
+        Assert.Equal("b", viewModel.SelectedWorkspaceMarkGroup.Id);
+
+        viewModel.SelectedWorkspace = viewModel.Workspaces[1];
+        Assert.False(viewModel.IsComposerMarkGroupFilterEnabled);
+        Assert.Equal(viewModel.SymbolGroups.Select(group => group.Id),
+            viewModel.AvailableComposerMarkGroups.Select(group => group.Id));
+
+        viewModel.SelectedWorkspace = viewModel.Workspaces[0];
+        Assert.True(viewModel.IsComposerMarkGroupFilterEnabled);
+        Assert.Equal(["b", "c"], viewModel.AvailableComposerMarkGroups.Select(group => group.Id));
+
+        await viewModel.SaveAsync();
+        using var restarted = new MainWindowViewModel(context.StateService,
+            new FakeLiveRoomSearchService(), new FakeRoomAvatarService(),
+            danmuConfigService: new FakeBilibiliDanmuConfigService());
+        Assert.False(restarted.IsComposerMarkGroupFilterEnabled);
+        Assert.Equal(restarted.SymbolGroups.Select(group => group.Id),
+            restarted.AvailableComposerMarkGroups.Select(group => group.Id));
+
+        viewModel.ClearCurrentWorkspaceMarkGroupFilter();
+        Assert.False(viewModel.IsComposerMarkGroupFilterEnabled);
+        Assert.Equal(viewModel.SymbolGroups.Select(group => group.Id),
+            viewModel.AvailableComposerMarkGroups.Select(group => group.Id));
     }
 
     /// <summary>

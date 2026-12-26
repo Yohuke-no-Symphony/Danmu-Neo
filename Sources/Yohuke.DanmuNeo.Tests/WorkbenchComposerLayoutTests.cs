@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Lucide.Avalonia;
+using Yohuke.DanmuNeo.Models.State;
 using Yohuke.DanmuNeo.Models.Workspace;
 using Yohuke.DanmuNeo.Views.Components;
 using Yohuke.DanmuNeo.Windowing;
@@ -298,6 +299,74 @@ public class WorkbenchComposerLayoutTests
             Assert.Equal(2, fixture.DanmuConfigService.SetRequests.Count);
             Assert.Equal(new() { Color = 0xFF0000, Mode = 5 }, fixture.DanmuConfigService.SetRequests.Last().Options);
             SaveFrame(window, "composer-compact-selected-options.png");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>输入区的符号组筛选弹出层按当前工作区保存，并刷新下拉框选项。</summary>
+    [AvaloniaFact]
+    public void MarkGroupFilterFlyoutAppliesToCurrentWorkspace()
+    {
+        using var fixture = new MarkGroupCycleTestContext();
+        using var context = new WorkbenchContext(fixture.ViewModel);
+        using var composer = new DraftComposerPanelView(context);
+        var window = new Window { Width = 520, Height = 220, Content = composer };
+
+        try
+        {
+            window.Show();
+            Pump(window);
+            var button = composer.FindControl<Button>("MarkGroupFilterButton")!;
+            Click(button);
+            Pump(window);
+
+            Assert.True(button.Flyout!.IsOpen);
+            var flyout = Assert.IsType<Flyout>(button.Flyout);
+            var surface = Assert.IsType<Border>(flyout.Content);
+            var options = surface.GetVisualDescendants().OfType<CheckBox>().ToArray();
+            Assert.Contains(options, option => option.Content as string == "方括号");
+
+            foreach (var option in options)
+            {
+                option.IsChecked = option.Content as string == "方括号";
+            }
+
+            var save = surface.GetVisualDescendants().OfType<Button>()
+                .Single(control => control.Content as string == "保存");
+            Assert.True(fixture.ViewModel.CanSaveMarkGroupFilter);
+            Assert.True(save.IsEffectivelyEnabled);
+            Assert.NotNull(save.Command);
+            save.Command!.Execute(null);
+            Pump(window);
+
+            Assert.True(fixture.ViewModel.IsComposerMarkGroupFilterEnabled);
+            Assert.False(button.Flyout.IsOpen);
+            Assert.Equal(["b"], fixture.ViewModel.AvailableComposerMarkGroups.Select(group => group.Id));
+            var selector = composer.FindControl<ComboBox>("ComposerMarkSelector")!;
+            Assert.True(ReferenceEquals(fixture.ViewModel.SelectedWorkspaceMarkGroup, selector.SelectedItem),
+                $"expected={fixture.ViewModel.SelectedWorkspaceMarkGroup?.Id} actual={(selector.SelectedItem as MarkSymbolGroup)?.Id ?? "null"}");
+
+            fixture.ViewModel.ClearCurrentWorkspaceMarkGroupFilter();
+            Click(button);
+            Pump(window);
+            flyout = Assert.IsType<Flyout>(button.Flyout);
+            surface = Assert.IsType<Border>(flyout.Content);
+            options = surface.GetVisualDescendants().OfType<CheckBox>().ToArray();
+            foreach (var option in options)
+            {
+                option.IsChecked = option.Content as string is "方括号" or "引号";
+            }
+
+            save = surface.GetVisualDescendants().OfType<Button>()
+                .Single(control => control.Content as string == "保存");
+            save.Command!.Execute(null);
+            Pump(window);
+            Assert.Equal(["b", "c"], fixture.ViewModel.AvailableComposerMarkGroups.Select(group => group.Id));
+            Assert.True(ReferenceEquals(fixture.ViewModel.SelectedWorkspaceMarkGroup, selector.SelectedItem),
+                $"expected={fixture.ViewModel.SelectedWorkspaceMarkGroup?.Id} actual={(selector.SelectedItem as MarkSymbolGroup)?.Id ?? "null"}");
         }
         finally
         {

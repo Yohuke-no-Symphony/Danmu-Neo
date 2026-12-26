@@ -55,9 +55,9 @@
                 <components:ComposerToolbarPanel x:Name="ComposerToolbar">
                     <ComboBox x:Name="ComposerMarkSelector"
                               Classes="translateComposerMarkSelector"
-                              VerticalAlignment="Center"
-                              ItemsSource="{Binding #Root.Context.Application.SymbolGroups}"
-                              SelectedItem="{Binding #Root.Context.Application.SelectedWorkspaceMarkGroup}">
+                               VerticalAlignment="Center"
+                               ItemsSource="{Binding #Root.Context.Application.AvailableComposerMarkGroups}"
+                               SelectedItem="{Binding #Root.Context.Application.ComposerSelectedMarkGroup}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="state:MarkSymbolGroup">
                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
@@ -66,6 +66,58 @@
                     </ComboBox>
                     <WrapPanel x:Name="ComposerActions" Orientation="Horizontal"
                                ItemsAlignment="End" ItemSpacing="4" LineSpacing="4">
+                        <Button x:Name="MarkGroupFilterButton"
+                                Classes="iconButton"
+                                Width="28"
+                                MinWidth="28"
+                                Classes.selected="{Binding #Root.Context.Application.IsComposerMarkGroupFilterEnabled}"
+                                ToolTip.Tip="{Loc Key=UI.DraftComposerPanelView.MarkGroupFilter}"
+                                AutomationProperties.Name="{Loc Key=UI.DraftComposerPanelView.MarkGroupFilter}"
+                                Click="MarkGroupFilterButton_OnClick">
+                            <LucideIcon Kind="ListFilter" />
+                            <Button.Flyout>
+                                <Flyout Placement="Bottom"
+                                        Opened="MarkGroupFilterFlyout_OnOpened"
+                                        Closed="MarkGroupFilterFlyout_OnClosed">
+                                    <Border x:Name="MarkGroupFilterSurface"
+                                            Classes="panel"
+                                            x:CompileBindings="False"
+                                            Width="280"
+                                            Padding="14">
+                                        <StackPanel Spacing="10">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{Loc Key=UI.DraftComposerPanelView.MarkGroupFilterTitle}"
+                                                           FontWeight="SemiBold" />
+                                                <TextBlock Text="{Loc Key=UI.DraftComposerPanelView.MarkGroupFilterHint}"
+                                                           Classes="muted"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <ScrollViewer MaxHeight="240">
+                                                <ItemsControl ItemsSource="{Binding MarkGroupFilterOptions}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="items:MarkGroupFilterOption">
+                                                            <CheckBox Content="{Binding Group.Name}"
+                                                                      IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                                      Margin="0,2" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                            <StackPanel Orientation="Horizontal"
+                                                        HorizontalAlignment="Right"
+                                                        Spacing="8">
+                                                <Button Content="{Loc Key=UI.DraftComposerPanelView.MarkGroupFilterRestoreAll}"
+                                                        Command="{Binding RestoreAllMarkGroupsCommand}" />
+                                                <Button Classes="primaryButton"
+                                                        Content="{Loc Key=UI.DraftComposerPanelView.MarkGroupFilterSave}"
+                                                        IsEnabled="{Binding CanSaveMarkGroupFilter}"
+                                                        Command="{Binding SaveMarkGroupFilterCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                         <Grid x:Name="ComposerColorSelectorHost" VerticalAlignment="Center">
                             <ComboBox x:Name="DanmuColorSelector"
                                       Classes="translateComposerConfigSelector translateComposerColorSelector"

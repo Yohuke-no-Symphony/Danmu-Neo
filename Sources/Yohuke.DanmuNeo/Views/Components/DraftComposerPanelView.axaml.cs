@@ -1,8 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
+using System.ComponentModel;
 using Lucide.Avalonia;
 using Yohuke.DanmuNeo.Models.Workspace;
+using Yohuke.DanmuNeo.ViewModels;
 using Yohuke.DanmuNeo.Windowing;
 
 namespace Yohuke.DanmuNeo.Views.Components;
@@ -12,6 +14,8 @@ namespace Yohuke.DanmuNeo.Views.Components;
 /// </summary>
 public partial class DraftComposerPanelView : WorkbenchRoomPanel
 {
+    private Flyout MarkGroupFilterFlyout => (Flyout)MarkGroupFilterButton.Flyout!;
+
     /// <summary>将所选弹幕位置转换为紧凑选择器的方向角标。</summary>
     public static FuncValueConverter<DanmuModeOption?, LucideIconKind> ModeBadgeIconConverter { get; } = new(option => option?.Value switch
     {
@@ -36,6 +40,26 @@ public partial class DraftComposerPanelView : WorkbenchRoomPanel
     {
         InitializeComponent();
         ComposerFooter.SizeChanged += ComposerFooter_OnSizeChanged;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnContextInitialized()
+    {
+        base.OnContextInitialized();
+        MarkGroupFilterSurface.DataContext = Context.Application;
+        Context.Application.PropertyChanged += Application_OnPropertyChanged;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnContextReleased()
+    {
+        if (Context is not null)
+        {
+            Context.Application.PropertyChanged -= Application_OnPropertyChanged;
+        }
+
+        MarkGroupFilterFlyout.Hide();
+        base.OnContextReleased();
     }
 
     /// <summary>
@@ -77,6 +101,30 @@ public partial class DraftComposerPanelView : WorkbenchRoomPanel
         if (Context.CurrentRoom is { } room)
         {
             await room.RetryDanmuConfigurationAsync();
+        }
+    }
+
+    private void MarkGroupFilterButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        Context.Application.BeginMarkGroupFilterEdit();
+    }
+
+    private void MarkGroupFilterFlyout_OnOpened(object? sender, EventArgs e)
+    {
+        Context.Application.IsMarkGroupFilterOpen = true;
+    }
+
+    private void MarkGroupFilterFlyout_OnClosed(object? sender, EventArgs e)
+    {
+        Context.Application.CancelMarkGroupFilterEdit();
+    }
+
+    private void Application_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.IsMarkGroupFilterOpen) &&
+            !Context.Application.IsMarkGroupFilterOpen && MarkGroupFilterFlyout.IsOpen)
+        {
+            MarkGroupFilterFlyout.Hide();
         }
     }
 }

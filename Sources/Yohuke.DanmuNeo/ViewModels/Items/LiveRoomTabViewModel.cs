@@ -1275,7 +1275,7 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
 
         var ruleState = new DanmuForwardRuleState
         {
-            MarkSymbolGroupId = getMarkSymbolGroup?.Invoke().Id ?? "",
+            MarkSymbolGroupId = MarkSymbolService.DEFAULT_FORWARD_GROUP_ID,
             ContentPattern = DanmuForwardRuleState.DEFAULT_CONTENT_PATTERN
         };
         var source = ForwardSourceRooms.FirstOrDefault();

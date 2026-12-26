@@ -119,7 +119,8 @@ internal sealed class WorkbenchShortcutRouter : IDisposable
             return;
         }
 
-        if (isModal() || application.IsSettingsOpen || application.IsWorkspaceSettingsOpen || application.IsAddDialogOpen ||
+        if (isModal() || application.IsMarkGroupFilterOpen || application.IsSettingsOpen ||
+            application.IsWorkspaceSettingsOpen || application.IsAddDialogOpen ||
             application.IsConfirmDeleteDialogOpen)
         {
             return;

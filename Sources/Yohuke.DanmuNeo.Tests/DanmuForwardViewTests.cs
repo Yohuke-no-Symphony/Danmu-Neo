@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Yohuke.DanmuNeo.Services;
 using Yohuke.DanmuNeo.Views.Components;
 
 namespace Yohuke.DanmuNeo.Tests;
@@ -132,6 +133,7 @@ public class DanmuForwardViewTests
             await context.Room.AddForwardRuleAsync();
             PumpLayout(window);
             var rule = context.Room.ForwardRules[1];
+            Assert.Equal(MarkSymbolService.DEFAULT_FORWARD_GROUP_ID, rule.MarkSymbolGroupId);
             var selectors = view.GetVisualDescendants().OfType<ComboBox>()
                 .Where(control => ReferenceEquals(control.DataContext, rule)).ToList();
             Assert.Equal(3, selectors.Count);

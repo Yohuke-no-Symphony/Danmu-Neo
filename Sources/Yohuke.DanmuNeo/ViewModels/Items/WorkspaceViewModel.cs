@@ -11,6 +11,8 @@ namespace Yohuke.DanmuNeo.ViewModels.Items;
 public partial class WorkspaceViewModel : ViewModelBase, IDisposable
 {
     private readonly Func<string?, string> getAccountName;
+    private readonly HashSet<string> markGroupFilterIds = [];
+    private bool isMarkGroupFilterEnabled;
     private bool isDisposed;
 
     /// <summary>
@@ -98,6 +100,92 @@ public partial class WorkspaceViewModel : ViewModelBase, IDisposable
 
             State.SelectedMarkGroupId = value;
             OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// 是否仅允许选择本次会话中指定的符号组。
+    /// </summary>
+    public bool IsMarkGroupFilterEnabled => isMarkGroupFilterEnabled;
+
+    /// <summary>
+    /// 当前工作区临时允许的符号组 ID。
+    /// </summary>
+    public IReadOnlySet<string> MarkGroupFilterIds => markGroupFilterIds;
+
+    /// <summary>
+    /// 判断符号组是否可用于同传输入框。
+    /// </summary>
+    public bool AllowsMarkGroup(string groupId)
+    {
+        return !isMarkGroupFilterEnabled || markGroupFilterIds.Contains(groupId);
+    }
+
+    /// <summary>
+    /// 按全局符号组顺序返回当前工作区的可选集合。
+    /// </summary>
+    public IEnumerable<MarkSymbolGroup> GetAvailableMarkGroups(IEnumerable<MarkSymbolGroup> groups)
+    {
+        return isMarkGroupFilterEnabled
+            ? groups.Where(group => markGroupFilterIds.Contains(group.Id))
+            : groups;
+    }
+
+    /// <summary>
+    /// 应用当前工作区的临时筛选。
+    /// </summary>
+    public void ApplyMarkGroupFilter(IEnumerable<string> groupIds)
+    {
+        var nextIds = groupIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToHashSet(StringComparer.Ordinal);
+
+        if (nextIds.Count == 0)
+        {
+            ClearMarkGroupFilter();
+            return;
+        }
+
+        if (isMarkGroupFilterEnabled && markGroupFilterIds.SetEquals(nextIds))
+        {
+            return;
+        }
+
+        markGroupFilterIds.Clear();
+        markGroupFilterIds.UnionWith(nextIds);
+        isMarkGroupFilterEnabled = true;
+        OnPropertyChanged(nameof(IsMarkGroupFilterEnabled));
+    }
+
+    /// <summary>
+    /// 关闭当前工作区的临时筛选。
+    /// </summary>
+    public void ClearMarkGroupFilter()
+    {
+        if (!isMarkGroupFilterEnabled && markGroupFilterIds.Count == 0)
+        {
+            return;
+        }
+
+        isMarkGroupFilterEnabled = false;
+        markGroupFilterIds.Clear();
+        OnPropertyChanged(nameof(IsMarkGroupFilterEnabled));
+    }
+
+    /// <summary>
+    /// 删除已经不存在的符号组 ID。
+    /// </summary>
+    public void PruneMarkGroupFilter(IEnumerable<MarkSymbolGroup> groups)
+    {
+        if (!isMarkGroupFilterEnabled)
+        {
+            return;
+        }
+
+        var validIds = groups.Select(group => group.Id).ToHashSet(StringComparer.Ordinal);
+        markGroupFilterIds.IntersectWith(validIds);
+
+        if (markGroupFilterIds.Count == 0)
+        {
+            ClearMarkGroupFilter();
         }
     }
 

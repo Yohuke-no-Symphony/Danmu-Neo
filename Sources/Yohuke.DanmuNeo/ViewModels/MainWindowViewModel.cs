@@ -119,6 +119,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
         InitializeAccounts();
         ForwardAccountOptions = [];
         SymbolGroups = new(Settings.MarkGroups.OrderBy(group => group.SortOrder));
+        SymbolGroups.CollectionChanged += MarkGroupFilter_OnSymbolGroupsChanged;
         ShieldReplacementRules = new(Settings.ShieldReplacementRules.OrderBy(rule => rule.SortOrder));
         LyricLibrary = new(State.LyricLibrary);
         FilteredLyricLibrary = new(lyricLibraryService.Search(State.LyricLibrary, ""));
@@ -129,6 +130,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
             GetToolsTimeout);
         selectedWorkspace = Workspaces.FirstOrDefault(workspace => workspace.Id == State.SelectedWorkspaceId) ??
                             Workspaces.FirstOrDefault();
+        RefreshComposerMarkGroups();
+        RefreshComposerSelectionBinding();
         medalSwitchCoordinator = new(medalService ?? new BilibiliMedalService(), this.accountSessions,
             SaveAsync, GetToolsTimeout, Log);
         AccountMedals = new(Accounts, medalSwitchCoordinator, Log);
@@ -463,24 +466,35 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
     }
 
     /// <summary>
+    /// 当前工作区允许在同传输入框中选择的符号组。
+    /// </summary>
+    public ObservableCollection<MarkSymbolGroup> AvailableComposerMarkGroups { get; } = [];
+
+    /// <summary>
+    /// 当前工作区是否启用了同传符号组筛选。
+    /// </summary>
+    public bool IsComposerMarkGroupFilterEnabled => SelectedWorkspace?.IsMarkGroupFilterEnabled == true;
+
+    /// <summary>
     /// 按预设显示顺序轮切当前工作区的同传样式，并保存选择。
     /// </summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
     public Task CycleWorkspaceMarkGroupAsync()
     {
-        if (isDisposed || SelectedWorkspace is null || SymbolGroups.Count <= 1)
+        if (isDisposed || SelectedWorkspace is null || AvailableComposerMarkGroups.Count <= 1)
         {
             return Task.CompletedTask;
         }
 
-        var currentIndex = SymbolGroups.IndexOf(SelectedWorkspaceMarkGroup!);
-        var nextGroup = SymbolGroups[(currentIndex + 1) % SymbolGroups.Count];
+        var currentIndex = AvailableComposerMarkGroups.IndexOf(SelectedWorkspaceMarkGroup!);
+        var nextGroup = AvailableComposerMarkGroups[(currentIndex + 1) % AvailableComposerMarkGroups.Count];
         return TrySelectWorkspaceMarkGroup(nextGroup) ? QueueWorkspaceMarkGroupSave() : Task.CompletedTask;
     }
 
     private bool TrySelectWorkspaceMarkGroup(MarkSymbolGroup? group)
     {
         if (isDisposed || SelectedWorkspace is null || group is null || !SymbolGroups.Contains(group) ||
+            !SelectedWorkspace.AllowsMarkGroup(group.Id) ||
             SelectedWorkspace.SelectedMarkGroupId == group.Id)
         {
             return false;
@@ -488,6 +502,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
 
         SelectedWorkspace.SelectedMarkGroupId = group.Id;
         OnPropertyChanged(nameof(SelectedWorkspaceMarkGroup));
+        composerSelectedMarkGroup = group;
+        OnPropertyChanged(nameof(ComposerSelectedMarkGroup));
         return true;
     }
 
@@ -663,9 +679,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
 
     partial void OnSelectedWorkspaceChanged(WorkspaceViewModel? value)
     {
+        CancelMarkGroupFilterEdit();
         State.SelectedWorkspaceId = value?.Id;
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(SelectedWorkspaceMarkGroup));
+        OnPropertyChanged(nameof(IsComposerMarkGroupFilterEnabled));
+        RefreshComposerMarkGroups();
+        RefreshComposerSelectionBinding();
         RefreshTreeSelection();
         RefreshToolSelection();
     }
@@ -1971,6 +1991,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable, IAsyncDis
         }
 
         DisposeTools();
+        CancelMarkGroupFilterEdit();
+        SymbolGroups.CollectionChanged -= MarkGroupFilter_OnSymbolGroupsChanged;
         _ = ShutdownReceptionAsync();
         isDisposed = true;
         Localization.LanguageChanged -= OnLanguageChanged;
