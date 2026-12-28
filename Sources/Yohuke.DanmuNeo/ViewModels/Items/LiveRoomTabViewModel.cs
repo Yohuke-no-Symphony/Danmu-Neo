@@ -1982,6 +1982,9 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
     private async Task RunAutoLyricAsync(CancellationTokenSource tokenSource)
     {
         var cancellationToken = tokenSource.Token;
+        Task? lineSendTask = null;
+        CancellationTokenSource? lineSendCancellation = null;
+        LyricLineState? sendingLine = null;
 
         try
         {
@@ -2000,7 +2003,27 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
 
                 var targetIndex = ActiveLyricLine is { TimeSeconds: < 0 } ? ActiveLyricIndex : (int?)null;
                 SetLyricPlaybackPosition(nextPosition, targetIndex);
-                await SendActiveLyricIfNeededAsync(cancellationToken);
+
+                if (lineSendTask is { IsCompleted: true })
+                {
+                    await lineSendTask;
+                    lineSendCancellation?.Dispose();
+                    lineSendCancellation = null;
+                    lineSendTask = null;
+                }
+
+                if (lineSendTask is null && ActiveLyricIndex != lastAutoEnteredLyricIndex &&
+                    ActiveLyricLine is { TimeSeconds: >= 0 } activeLine)
+                {
+                    sendingLine = activeLine;
+                    lineSendCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    lineSendTask = SendActiveLyricIfNeededAsync(lineSendCancellation.Token);
+                }
+                else if (!ReferenceEquals(sendingLine, ActiveLyricLine))
+                {
+                    lineSendCancellation?.Cancel();
+                }
+
                 await Task.Delay(LYRIC_PLAYBACK_TICK_MS, cancellationToken);
             }
         }
@@ -2009,13 +2032,25 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
         }
         finally
         {
+            lineSendCancellation?.Cancel();
             if (ReferenceEquals(lyricTokenSource, tokenSource))
             {
                 lyricTokenSource = null;
                 IsLyricAutoSending = false;
             }
 
-            tokenSource.Dispose();
+            try
+            {
+                if (lineSendTask is not null)
+                {
+                    await lineSendTask;
+                }
+            }
+            finally
+            {
+                lineSendCancellation?.Dispose();
+                tokenSource.Dispose();
+            }
         }
     }
 
