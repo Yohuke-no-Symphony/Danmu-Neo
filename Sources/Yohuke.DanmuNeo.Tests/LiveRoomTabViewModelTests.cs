@@ -1834,6 +1834,36 @@ public class LiveRoomTabViewModelTests
     }
 
     [Fact]
+    public async Task AudioOnlyButtonStartsPlaybackAndSwitchesBackToVideo()
+    {
+        var playerService = new FakeLivePlayerService();
+        using var viewModel = CreateConfiguredViewModel(
+            new AppSettings(),
+            liveStreamService: new FakeBilibiliLiveStreamService(),
+            livePlayerService: playerService);
+
+        await viewModel.ToggleLivePlayerAudioOnlyAsync();
+
+        Assert.True(viewModel.IsLivePlayerVisible);
+        Assert.True(viewModel.IsLivePlayerAudioOnly);
+        Assert.False(viewModel.CanCaptureLivePlayerFrame);
+        Assert.EndsWith("&audioOnly=1", viewModel.LivePlayerUrl);
+
+        await viewModel.ChaseLiveAsync();
+
+        Assert.True(viewModel.IsLivePlayerAudioOnly);
+        Assert.EndsWith("&audioOnly=1", viewModel.LivePlayerUrl);
+
+        await viewModel.ToggleLivePlayerAudioOnlyAsync();
+
+        Assert.True(viewModel.IsLivePlayerVisible);
+        Assert.False(viewModel.IsLivePlayerAudioOnly);
+        Assert.True(viewModel.CanCaptureLivePlayerFrame);
+        Assert.DoesNotContain("audioOnly", viewModel.LivePlayerUrl);
+        Assert.Equal(["token-1", "token-2"], playerService.RevokedTokens);
+    }
+
+    [Fact]
     public async Task PlayLiveAttemptsListeningWhenAutoStartEnabled()
     {
         var viewModel = CreateConfiguredViewModel(

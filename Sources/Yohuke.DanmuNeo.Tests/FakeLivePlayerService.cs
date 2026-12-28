@@ -13,13 +13,14 @@ public class FakeLivePlayerService : ILivePlayerService
     public Task<LivePlayerSession> CreatePlayerAsync(
         LiveStreamPlaySource source,
         string? cookie,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool audioOnly = false)
     {
         index++;
         return Task.FromResult(new LivePlayerSession
         {
             Token = $"token-{index}",
-            PlayerUrl = $"http://127.0.0.1/player?token=token-{index}"
+            PlayerUrl = $"http://127.0.0.1/player?token=token-{index}" + (audioOnly ? "&audioOnly=1" : "")
         });
     }
 

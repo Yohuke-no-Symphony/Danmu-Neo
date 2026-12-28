@@ -20,7 +20,8 @@ internal sealed class DeferredLivePlayerService : ILivePlayerService
     public Task<LivePlayerSession> CreatePlayerAsync(
         LiveStreamPlaySource source,
         string? cookie,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool audioOnly = false)
     {
         var completion = new TaskCompletionSource<LivePlayerSession>(TaskCreationOptions.RunContinuationsAsynchronously);
         Requests.Add(completion);

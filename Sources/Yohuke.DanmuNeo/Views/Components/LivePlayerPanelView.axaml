@@ -39,6 +39,14 @@
                                     IsVisible="{Binding IsLivePlayerVisible}" />
                     </Grid>
                 </Button>
+                <Button ToolTip.Tip="{Loc Key=UI.LivePlayerPanelView.AudioOnly}"
+                        AutomationProperties.Name="{Loc Key=UI.LivePlayerPanelView.AudioOnly}"
+                        Classes="iconButton"
+                        Classes.selected="{Binding IsLivePlayerAudioOnly}"
+                        VerticalAlignment="Center"
+                        Command="{Binding ToggleLivePlayerAudioOnlyCommand}">
+                    <LucideIcon Kind="Headphones" />
+                </Button>
                 <Button ToolTip.Tip="{Loc Key=UI.LivePlayerPanelView.ChaseLive}"
                         Classes="iconButton"
                         VerticalAlignment="Center"
@@ -48,7 +56,7 @@
                 <Button x:Name="FrameCaptureButton" ToolTip.Tip="{Loc Key=Captures.Capture}"
                         Classes="iconButton"
                         VerticalAlignment="Center"
-                        IsEnabled="{Binding IsLivePlayerVisible}"
+                        IsEnabled="{Binding CanCaptureLivePlayerFrame}"
                         Click="Capture_OnClick">
                     <LucideIcon Kind="Camera" />
                 </Button>

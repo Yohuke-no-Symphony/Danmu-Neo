@@ -10,7 +10,7 @@ public partial class LiveRoomTabViewModel
     private ILivePlayerService? livePlayerSessionService;
     private long livePlayerRequestVersion;
 
-    private async Task RunLivePlayerRequestAsync(bool createPlayer)
+    private async Task RunLivePlayerRequestAsync(bool createPlayer, bool? audioOnly = null)
     {
         var streamService = liveStreamService;
         var playerService = livePlayerService;
@@ -38,6 +38,7 @@ public partial class LiveRoomTabViewModel
         }
 
         var cancellationToken = tokenSource.Token;
+        var requestedAudioOnly = audioOnly ?? IsLivePlayerAudioOnly;
         var roomId = RoomId;
         var logSource = CreateLogSource(Localization.Get("Room.Log.Player"), roomId);
 
@@ -64,7 +65,7 @@ public partial class LiveRoomTabViewModel
                 }
             }
 
-            var session = await playerService!.CreatePlayerAsync(source, cookie, cancellationToken);
+            var session = await playerService!.CreatePlayerAsync(source, cookie, cancellationToken, requestedAudioOnly);
 
             lock (livePlayerGate)
             {
@@ -79,6 +80,7 @@ public partial class LiveRoomTabViewModel
                 livePlayerToken = session.Token;
                 livePlayerSessionService = playerService;
                 previousService?.Revoke(previousToken);
+                IsLivePlayerAudioOnly = requestedAudioOnly;
                 LivePlayerUrl = session.PlayerUrl;
 
                 if (!IsCurrentLivePlayerRequest(tokenSource, requestVersion, roomId))

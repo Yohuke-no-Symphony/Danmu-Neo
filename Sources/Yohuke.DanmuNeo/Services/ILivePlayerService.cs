@@ -13,7 +13,8 @@ public interface ILivePlayerService
     Task<LivePlayerSession> CreatePlayerAsync(
         LiveStreamPlaySource source,
         string? cookie,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        bool audioOnly = false);
 
     /// <summary>
     /// 撤销播放器会话。

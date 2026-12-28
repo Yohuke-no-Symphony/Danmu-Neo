@@ -286,6 +286,9 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string avatarPath = "";
 
     [ObservableProperty] private bool isLivePlayerVisible;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCaptureLivePlayerFrame))]
+    private bool isLivePlayerAudioOnly;
 
     [ObservableProperty] private string livePlayerUrl = "";
 
@@ -329,6 +332,9 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
     /// 是否隐藏直播播放器。
     /// </summary>
     public bool IsLivePlayerHidden => !IsLivePlayerVisible;
+
+    /// <summary>当前播放模式是否提供视频帧。</summary>
+    public bool CanCaptureLivePlayerFrame => IsLivePlayerVisible && !IsLivePlayerAudioOnly;
 
     /// <summary>
     /// 直播播放器播放按钮提示。
@@ -382,6 +388,7 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
 
     partial void OnIsLivePlayerVisibleChanged(bool value)
     {
+        OnPropertyChanged(nameof(CanCaptureLivePlayerFrame));
         OnPropertyChanged(nameof(IsLivePlayerHidden));
         OnPropertyChanged(nameof(LivePlayerToggleToolTip));
     }
@@ -1405,6 +1412,13 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
         await RunLivePlayerRequestAsync(true);
     }
 
+    /// <summary>切换纯音频模式，播放器停止时直接启动纯音频播放。</summary>
+    [RelayCommand]
+    public Task ToggleLivePlayerAudioOnlyAsync()
+    {
+        return RunLivePlayerRequestAsync(true, !IsLivePlayerAudioOnly);
+    }
+
     /// <summary>
     /// 开始播放直播。
     /// </summary>
@@ -1456,6 +1470,7 @@ public partial class LiveRoomTabViewModel : ViewModelBase, IDisposable
             livePlayerSessionService = null;
             LivePlayerUrl = "";
             IsLivePlayerVisible = false;
+            IsLivePlayerAudioOnly = false;
             previousService?.Revoke(previousToken);
         }
     }

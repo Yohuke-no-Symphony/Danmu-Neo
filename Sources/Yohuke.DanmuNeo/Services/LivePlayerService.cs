@@ -27,6 +27,7 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
         "Player.StartByClick", "Player.StartByClickDetail", "Player.StartFailed", "Player.StartFailedDetail",
         "Player.SeekingEdge", "Player.RecoveryStoppedDiagnostic", "Player.RecoveryStopped", "Player.Rebuilding",
         "Player.NoVideo", "Player.VideoStuck", "Player.BufferTimeout", "Player.TokenMissing",
+        "Player.PlayingAudioOnly",
         "Player.UnsupportedMse", "Player.Reconnecting", "Player.Interrupted", "Player.Unknown",
         "Player.ReconnectStopped", "Player.MediaInfo", "Player.Waiting", "Player.StreamStalled",
         "Player.MediaErrorCode", "Player.MediaError"
@@ -49,7 +50,8 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
     public Task<LivePlayerSession> CreatePlayerAsync(
         LiveStreamPlaySource source,
         string? cookie,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool audioOnly = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
@@ -69,6 +71,10 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
             };
             var playerUrl =
                 $"http://127.0.0.1:{port}/player?token={Uri.EscapeDataString(token)}&v={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+            if (audioOnly)
+            {
+                playerUrl += "&audioOnly=1";
+            }
             return Task.FromResult(new LivePlayerSession
             {
                 Token = token,
@@ -515,6 +521,7 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                  <script>
                    const params = new URLSearchParams(location.search);
                    const token = params.get("token") || "";
+                   const audioOnly = params.get("audioOnly") === "1";
                    const root = document.getElementById("root");
                    const status = document.getElementById("status");
                    const soundGate = document.getElementById("soundGate");
@@ -529,6 +536,7 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                        let recoveryTimer = null;
                        let isRecovering = false;
                        let soundUnlocked = false;
+                       let audioOnlyAutoplayAttempted = false;
                        let requestedVolume = 1;
                        let requestedMuted = false;
                        let lastActiveAt = Date.now();
@@ -610,7 +618,8 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                    }
 
                    function getPlaybackStatusText() {
-                     const message = text(recoveryCount > 0 ? "Player.Recovered" : "Player.Playing");
+                     const message = text(audioOnly ? "Player.PlayingAudioOnly"
+                       : recoveryCount > 0 ? "Player.Recovered" : "Player.Playing");
 
                      if (video.muted) {
                        return text(requestedMuted ? "Player.Muted" : "Player.ClickSound", message);
@@ -628,6 +637,12 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                      const message = error && error.message ? error.message : "";
 
                      if (error && error.name === "NotAllowedError") {
+                       if (audioOnly && soundUnlocked && !requestedMuted) {
+                         soundUnlocked = false;
+                         applyAudioState();
+                         playVideo();
+                         return;
+                       }
                        setStatus(message ? "Player.StartByClickDetail" : "Player.StartByClick", message);
                        setSoundGateVisible(!requestedMuted);
                        return;
@@ -663,9 +678,16 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                        ? Math.min(1, Math.max(0, normalizedVolume))
                        : 1;
                      requestedMuted = !!isMuted;
+                     const startAudio = audioOnly && !requestedMuted && !soundUnlocked && !audioOnlyAutoplayAttempted;
+                     if (startAudio) {
+                       audioOnlyAutoplayAttempted = true;
+                       soundUnlocked = true;
+                     }
                      applyAudioState();
 
-                     if (!video.paused && !video.ended) {
+                     if (startAudio) {
+                       playVideo();
+                     } else if (!video.paused && !video.ended) {
                        setPlaybackStatus();
                      }
                    };
@@ -753,6 +775,9 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                        }
     
                        function updateVideoMetrics() {
+                         if (audioOnly) {
+                           return false;
+                         }
                          const size = readVideoSize();
                          let hasFreshFrame = false;
     
@@ -872,14 +897,14 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                              return;
                            }
     
-                           if (!hasVideoOutput &&
+                           if (!audioOnly && !hasVideoOutput &&
                                currentTime > 0 &&
                                now - lastVideoFrameAt > noVideoTimeoutMs) {
                              recoverFromStuck("Player.NoVideo");
                              return;
                            }
     
-                           if (hasVideoOutput &&
+                           if (!audioOnly && hasVideoOutput &&
                                canTrackDecodedFrames &&
                                now - lastVideoFrameAt > videoFrameTimeoutMs &&
                                now - lastTimelineActiveAt < waitingTimeoutMs) {
@@ -902,7 +927,7 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                        }
 
                        if (now - stuckSince > stuckTimeoutMs) {
-                         recoverFromStuck("Player.VideoStuck");
+                         recoverFromStuck(audioOnly ? "Player.BufferTimeout" : "Player.VideoStuck");
                        }
                      }, 1000);
                    }
@@ -928,6 +953,7 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                      player = mpegts.createPlayer({
                        type: "flv",
                        isLive: true,
+                       ...(audioOnly ? { hasVideo: false } : {}),
                        url: streamUrl
                      }, {
                        enableWorker: true,
@@ -1012,6 +1038,7 @@ public partial class LivePlayerService : ILivePlayerService, ILiveFrameCaptureSe
                    }
 
                    window.addEventListener("beforeunload", destroyPlayer);
+                   root.addEventListener("contextmenu", event => event.preventDefault());
                    root.addEventListener("click", unlockSoundByUserGesture);
                    root.addEventListener("pointerdown", unlockSoundByUserGesture);
                    root.addEventListener("touchstart", unlockSoundByUserGesture, { passive: true });

@@ -29,7 +29,7 @@ public partial class LivePlayerPanelView
 
     /// <summary>当前拥有有效来源和已挂载的原生播放器宿主。</summary>
     public bool CanCaptureFrame => !isDisposed && isAttached && liveWebView is not null &&
-                                   Context.CurrentRoom is { IsLivePlayerVisible: true } room &&
+                                   Context.CurrentRoom is { CanCaptureLivePlayerFrame: true } room &&
                                    TryGetPlayerToken(room.LivePlayerUrl, out _);
 
     private void NotifyCaptureAvailability()
@@ -42,7 +42,7 @@ public partial class LivePlayerPanelView
     {
         Dispatcher.UIThread.VerifyAccess();
         if (frameCaptureService is null || liveWebView is null || !isAttached || isDisposed ||
-            Context.CurrentRoom is not { IsLivePlayerVisible: true } room ||
+            Context.CurrentRoom is not { CanCaptureLivePlayerFrame: true } room ||
             !TryGetPlayerToken(room.LivePlayerUrl, out var token))
         {
             throw new InvalidOperationException(Localization.Get("Captures.NoFrame"));
@@ -92,7 +92,7 @@ public partial class LivePlayerPanelView
         Dispatcher.UIThread.Post(() =>
         {
             if (isDisposed || !isAttached || string.IsNullOrEmpty(captureGesture) ||
-                Context.CurrentRoom is not { IsLivePlayerVisible: true } room ||
+                Context.CurrentRoom is not { CanCaptureLivePlayerFrame: true } room ||
                 !TryGetPlayerToken(room.LivePlayerUrl, out var token) || token != shortcutToken)
             {
                 return;
